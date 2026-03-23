@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "656455272459",
+    "project_id": "power-link-91e79",
+    "storage_bucket": "power-link-91e79.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:656455272459:android:3e49c078921d6af7fcdf0e",
+        "android_client_info": {
+          "package_name": "lk.ramla.powerlink"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "656455272459-3n7m9nrgf2c3gq3pueng0shf2lio0hk2.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "lk.ramla.powerlink",
+            "certificate_hash": "5fcdcf248b23ab6690621f5889e6c5035328f5d7"
+          }
+        },
+        {
+          "client_id": "656455272459-47elnb5ut51p380u15pbnfv60v7t9c21.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBQwRXwYRvRm7crZGDN44WNS-094IqaXBU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "656455272459-47elnb5ut51p380u15pbnfv60v7t9c21.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
