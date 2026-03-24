@@ -1,6 +1,5 @@
 package lk.ramla.powerlink.ui.auth;
 
-import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Toast;
@@ -9,8 +8,6 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.ViewModelProvider;
 
 import lk.ramla.powerlink.databinding.ActivityRegisterBinding;
-import lk.ramla.powerlink.ui.common.PendingApprovalActivity;
-import lk.ramla.powerlink.ui.user.UserDashboardActivity;
 import lk.ramla.powerlink.viewmodel.AuthViewModel;
 
 public class RegisterActivity extends AppCompatActivity {
@@ -61,15 +58,22 @@ public class RegisterActivity extends AppCompatActivity {
 
     private void setupObservers() {
         authViewModel.registerResult.observe(this, resource -> {
+            if (resource.isLoading()) return;
             setLoading(false);
             if (resource.isSuccess()) {
+                // Bug fix #1: show success message and go back to Login instead of
+                // jumping straight into the app — user should sign in after registering.
                 String role = resource.data;
-                if (role.equals("user")) {
-                    startActivity(new Intent(this, UserDashboardActivity.class));
+                if (role.equals("provider")) {
+                    Toast.makeText(this,
+                            "Registration successful! Your account is pending approval.",
+                            Toast.LENGTH_LONG).show();
                 } else {
-                    startActivity(new Intent(this, PendingApprovalActivity.class));
+                    Toast.makeText(this,
+                            "Registration successful! Please sign in.",
+                            Toast.LENGTH_LONG).show();
                 }
-                finish();
+                finish(); // go back to LoginActivity
             } else if (resource.isError()) {
                 Toast.makeText(this, resource.message, Toast.LENGTH_LONG).show();
             }

@@ -44,7 +44,7 @@ public class ProviderViewModel extends AndroidViewModel {
         bookingRepository.getActiveProviderBookings(providerId, activeBookingCount);
     }
 
-    public void updateProfile(String uid, String name, String businessName, String location) {
-        providerRepository.updateProviderProfile(uid, name, businessName, location, updateResult);
+    public void updateProfile(String uid, String name, String businessName, String location, android.net.Uri imageUri) {
+        providerRepository.updateProviderProfile(uid, name, businessName, location, imageUri, updateResult);
     }
 }

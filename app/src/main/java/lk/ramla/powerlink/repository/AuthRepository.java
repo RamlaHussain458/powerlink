@@ -160,9 +160,55 @@ public class AuthRepository {
                 .addOnFailureListener(e -> result.setValue(Resource.error(e.getMessage(), null)));
     }
 
+    public void sendPasswordResetEmail(String email, MutableLiveData<Resource<Boolean>> result) {
+        result.setValue(Resource.loading(null));
+        firebaseAuth.sendPasswordResetEmail(email)
+                .addOnSuccessListener(unused -> result.setValue(Resource.success(true)))
+                .addOnFailureListener(e -> result.setValue(Resource.error(e.getMessage(), null)));
+    }
+
     public void logout() {
         firebaseAuth.signOut();
         clearInstance(); // Fix #4: reset singleton so next login gets a fresh instance
+    }
+
+    /** Clears any stale/expired Firebase Auth session without destroying the repository
+     *  singleton. Use this before attempting a fresh sign-in on the Login screen. */
+    public void signOutSilently() {
+        firebaseAuth.signOut();
+    }
+
+    public void updateUserProfile(String uid, String name, String phone,
+                                  android.net.Uri imageUri,
+                                  MutableLiveData<Resource<Boolean>> result) {
+        result.setValue(Resource.loading(null));
+        if (imageUri != null) {
+            com.google.firebase.storage.StorageReference ref =
+                    com.google.firebase.storage.FirebaseStorage.getInstance()
+                            .getReference().child("user_profiles/" + uid + ".jpg");
+            ref.putFile(imageUri)
+                    .addOnSuccessListener(snap -> ref.getDownloadUrl()
+                            .addOnSuccessListener(uri ->
+                                    saveUserFields(uid, name, phone, uri.toString(), result))
+                            .addOnFailureListener(e -> result.setValue(Resource.error(e.getMessage(), null))))
+                    .addOnFailureListener(e -> result.setValue(Resource.error(e.getMessage(), null)));
+        } else {
+            saveUserFields(uid, name, phone, null, result);
+        }
+    }
+
+    private void saveUserFields(String uid, String name, String phone,
+                                String imageUrl, MutableLiveData<Resource<Boolean>> result) {
+        com.google.firebase.firestore.DocumentReference ref = db.collection("users").document(uid);
+        if (imageUrl != null) {
+            ref.update("name", name, "phone", phone, "profileImageUrl", imageUrl)
+                    .addOnSuccessListener(u -> result.setValue(Resource.success(true)))
+                    .addOnFailureListener(e -> result.setValue(Resource.error(e.getMessage(), null)));
+        } else {
+            ref.update("name", name, "phone", phone)
+                    .addOnSuccessListener(u -> result.setValue(Resource.success(true)))
+                    .addOnFailureListener(e -> result.setValue(Resource.error(e.getMessage(), null)));
+        }
     }
 
     public void getUserData(String uid, MutableLiveData<Resource<User>> result) {

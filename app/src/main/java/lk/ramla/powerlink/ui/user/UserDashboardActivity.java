@@ -34,9 +34,9 @@ public class UserDashboardActivity extends AppCompatActivity
     private ProviderViewModel providerViewModel;
     private ProviderAdapter providerAdapter;
 
-    // Fix #2: retain fragment instances — never replace, only show/hide
     private UserBookingsFragment bookingsFragment;
     private UserProfileFragment profileFragment;
+    private boolean suppressBottomNav = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -44,10 +44,10 @@ public class UserDashboardActivity extends AppCompatActivity
         binding = ActivityUserDashboardBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
+        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         authViewModel = new ViewModelProvider(this).get(AuthViewModel.class);
         providerViewModel = new ViewModelProvider(this).get(ProviderViewModel.class);
 
-        // Fix #6: null-guard getCurrentUser() before using it
         if (authViewModel.getCurrentUser() == null) {
             startActivity(new Intent(this, LoginActivity.class));
             finish();
@@ -79,10 +79,11 @@ public class UserDashboardActivity extends AppCompatActivity
 
     private void setupBottomNav() {
         binding.bottomNav.setOnItemSelectedListener(item -> {
+            if (suppressBottomNav) return true;
             int id = item.getItemId();
-            if (id == R.id.nav_home) { showHomeContent(); return true; }
-            else if (id == R.id.nav_bookings) { showBookings(); return true; }
-            else if (id == R.id.nav_profile) { showProfile(); return true; }
+            if (id == R.id.nav_home)     { showHomeContent(); return true; }
+            if (id == R.id.nav_bookings) { showBookings();    return true; }
+            if (id == R.id.nav_profile)  { showProfile();     return true; }
             return false;
         });
     }
@@ -100,6 +101,7 @@ public class UserDashboardActivity extends AppCompatActivity
     private void setupObservers() {
         authViewModel.userData.observe(this, resource -> {
             if (resource.isSuccess() && resource.data != null) {
+                // Only update the welcome text — it's only visible on Home anyway
                 binding.tvWelcome.setText("Welcome, " + resource.data.getName() + "!");
                 updateDrawerHeader(resource.data.getName(), resource.data.getEmail(),
                         resource.data.getProfileImageUrl());
@@ -116,8 +118,7 @@ public class UserDashboardActivity extends AppCompatActivity
     }
 
     private void loadUserData() {
-        String uid = authViewModel.getCurrentUser().getUid();
-        authViewModel.fetchUserData(uid);
+        authViewModel.fetchUserData(authViewModel.getCurrentUser().getUid());
     }
 
     private void loadProviders() {
@@ -135,13 +136,15 @@ public class UserDashboardActivity extends AppCompatActivity
         }
     }
 
+    // Bug fix: welcome card only visible on Home; fragment_container shown for other tabs
     private void showHomeContent() {
+        binding.cardWelcome.setVisibility(View.VISIBLE);   // show welcome card
         binding.rvProviders.setVisibility(View.VISIBLE);
         binding.fragmentContainer.setVisibility(View.GONE);
     }
 
-    // Fix #2: show/hide retained fragment instances instead of replacing on every tap
     private void showBookings() {
+        binding.cardWelcome.setVisibility(View.GONE);      // hide welcome card
         binding.rvProviders.setVisibility(View.GONE);
         binding.fragmentContainer.setVisibility(View.VISIBLE);
         if (bookingsFragment == null) bookingsFragment = new UserBookingsFragment();
@@ -149,13 +152,13 @@ public class UserDashboardActivity extends AppCompatActivity
     }
 
     private void showProfile() {
+        binding.cardWelcome.setVisibility(View.GONE);      // hide welcome card
         binding.rvProviders.setVisibility(View.GONE);
         binding.fragmentContainer.setVisibility(View.VISIBLE);
         if (profileFragment == null) profileFragment = new UserProfileFragment();
         showFragment(profileFragment, "profile");
     }
 
-    /** Show the target fragment, hiding all others. Adds if not yet attached. */
     private void showFragment(Fragment target, String tag) {
         FragmentTransaction ft = getSupportFragmentManager().beginTransaction();
         for (Fragment f : getSupportFragmentManager().getFragments()) {
@@ -172,10 +175,20 @@ public class UserDashboardActivity extends AppCompatActivity
     @Override
     public boolean onNavigationItemSelected(@NonNull MenuItem item) {
         int id = item.getItemId();
-        if (id == R.id.drawer_home) showHomeContent();
-        else if (id == R.id.drawer_bookings) showBookings();
-        else if (id == R.id.drawer_profile) showProfile();
-        else if (id == R.id.drawer_logout) logout();
+        suppressBottomNav = true;
+        if (id == R.id.drawer_home) {
+            showHomeContent();
+            binding.bottomNav.setSelectedItemId(R.id.nav_home);
+        } else if (id == R.id.drawer_bookings) {
+            showBookings();
+            binding.bottomNav.setSelectedItemId(R.id.nav_bookings);
+        } else if (id == R.id.drawer_profile) {
+            showProfile();
+            binding.bottomNav.setSelectedItemId(R.id.nav_profile);
+        } else if (id == R.id.drawer_logout) {
+            logout();
+        }
+        suppressBottomNav = false;
         binding.drawerLayout.closeDrawer(GravityCompat.START);
         return true;
     }
@@ -193,4 +206,3 @@ public class UserDashboardActivity extends AppCompatActivity
         else super.onBackPressed();
     }
 }
-
