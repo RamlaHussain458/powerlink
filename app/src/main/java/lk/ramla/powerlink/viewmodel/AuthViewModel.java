@@ -28,6 +28,8 @@ public class AuthViewModel extends AndroidViewModel {
     // Non-navigation data can remain MutableLiveData — these are safe to replay.
     public MutableLiveData<Resource<User>> userData = new MutableLiveData<>();
     public MutableLiveData<Resource<Provider>> providerData = new MutableLiveData<>();
+    public MutableLiveData<Resource<Boolean>> updateUserResult = new MutableLiveData<>();
+    public SingleLiveEvent<Resource<Boolean>> forgotPasswordResult = new SingleLiveEvent<>();
 
     public AuthViewModel(@NonNull Application application) {
         super(application);
@@ -62,11 +64,24 @@ public class AuthViewModel extends AndroidViewModel {
         authRepository.getUserData(uid, userData);
     }
 
+    public void updateUserProfile(String uid, String name, String phone, android.net.Uri imageUri) {
+        authRepository.updateUserProfile(uid, name, phone, imageUri, updateUserResult);
+    }
+
     public void fetchProviderData(String uid) {
         authRepository.getProviderData(uid, providerData);
     }
 
+    public void sendPasswordResetEmail(String email) {
+        authRepository.sendPasswordResetEmail(email, forgotPasswordResult);
+    }
+
     public void logout() {
         authRepository.logout();
+    }
+
+    /** Clears stale Firebase credentials before a fresh login attempt. */
+    public void signOutSilently() {
+        authRepository.signOutSilently();
     }
 }

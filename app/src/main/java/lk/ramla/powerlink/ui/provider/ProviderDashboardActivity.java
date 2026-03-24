@@ -41,6 +41,7 @@ public class ProviderDashboardActivity extends AppCompatActivity
     // Fix #2: retain fragment instances — never replace, only show/hide
     private ProviderBookingsFragment bookingsFragment;
     private ProviderProfileFragment profileFragment;
+    private boolean suppressBottomNav = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -53,6 +54,7 @@ public class ProviderDashboardActivity extends AppCompatActivity
         bookingViewModel = new ViewModelProvider(this).get(BookingViewModel.class);
 
         // Fix #6: null-guard getCurrentUser() before calling getUid()
+        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         if (authViewModel.getCurrentUser() == null) {
             startActivity(new Intent(this, LoginActivity.class));
             finish();
@@ -89,6 +91,7 @@ public class ProviderDashboardActivity extends AppCompatActivity
 
     private void setupBottomNav() {
         binding.bottomNav.setOnItemSelectedListener(item -> {
+            if (suppressBottomNav) return true;
             int id = item.getItemId();
             if (id == R.id.nav_home) { showHome(); return true; }
             else if (id == R.id.nav_equipment) { showEquipment(); return true; }
@@ -244,11 +247,23 @@ public class ProviderDashboardActivity extends AppCompatActivity
     @Override
     public boolean onNavigationItemSelected(@NonNull MenuItem item) {
         int id = item.getItemId();
-        if (id == R.id.drawer_home) showHome();
-        else if (id == R.id.drawer_equipment) showEquipment();
-        else if (id == R.id.drawer_bookings) showBookings();
-        else if (id == R.id.drawer_profile) showProfile();
-        else if (id == R.id.drawer_logout) logout();
+        suppressBottomNav = true;
+        if (id == R.id.drawer_home) {
+            showHome();
+            binding.bottomNav.setSelectedItemId(R.id.nav_home);
+        } else if (id == R.id.drawer_equipment) {
+            showEquipment();
+            binding.bottomNav.setSelectedItemId(R.id.nav_equipment);
+        } else if (id == R.id.drawer_bookings) {
+            showBookings();
+            binding.bottomNav.setSelectedItemId(R.id.nav_bookings);
+        } else if (id == R.id.drawer_profile) {
+            showProfile();
+            binding.bottomNav.setSelectedItemId(R.id.nav_profile);
+        } else if (id == R.id.drawer_logout) {
+            logout();
+        }
+        suppressBottomNav = false;
         binding.drawerLayout.closeDrawer(GravityCompat.START);
         return true;
     }
