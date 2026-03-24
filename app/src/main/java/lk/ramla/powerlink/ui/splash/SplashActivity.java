@@ -23,9 +23,9 @@ public class SplashActivity extends AppCompatActivity {
     private ActivitySplashBinding binding;
     private boolean navigated = false;
 
-    // Safety-net: if Firestore hangs (no network, slow connection), give up after
-    // this many ms and send the user to Login rather than freezing on the splash.
-    private static final long ROLE_CHECK_TIMEOUT_MS = 8000;
+    // If Firestore doesn't respond within this time, sign out and go to Login.
+    // Kept short (5s) so the user isn't left staring at the splash.
+    private static final long ROLE_CHECK_TIMEOUT_MS = 5000;
     private final Handler timeoutHandler = new Handler(Looper.getMainLooper());
 
     @Override
@@ -43,13 +43,15 @@ public class SplashActivity extends AppCompatActivity {
             } else {
                 goToLogin();
             }
-        }, 2000);
+        }, 1500);
     }
 
     private void checkUserRole(String uid) {
-        // Start timeout safety net — if Firestore doesn't respond in time, go to Login
+        // Safety net: if Firestore hangs (no network, orphaned auth user, etc.)
+        // sign out cleanly and go to Login rather than freezing forever.
         timeoutHandler.postDelayed(() -> {
             if (!navigated) {
+                authViewModel.logout(); // clear the orphaned/stale session
                 goToLogin();
             }
         }, ROLE_CHECK_TIMEOUT_MS);
@@ -59,10 +61,9 @@ public class SplashActivity extends AppCompatActivity {
             if (navigated) return;
             if (resource.isLoading()) return;
 
-            // Cancel the timeout — we got a result in time
             timeoutHandler.removeCallbacksAndMessages(null);
-
             navigated = true;
+
             if (resource.isSuccess()) {
                 String role = resource.data;
                 Intent intent;
@@ -89,6 +90,10 @@ public class SplashActivity extends AppCompatActivity {
                 startActivity(intent);
                 finish();
             } else if (resource.isError()) {
+                // "User not found" means Auth has a user but Firestore has no document
+                // for them (e.g. test user created before Firestore existed). Sign out
+                // so they don't get stuck in a loop, then send to Login to re-register.
+                authViewModel.logout();
                 goToLogin();
             }
         });

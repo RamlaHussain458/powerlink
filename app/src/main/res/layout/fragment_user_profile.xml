@@ -24,50 +24,74 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:gravity="center"
+                android:gravity="center_horizontal"
                 android:padding="24dp">
 
+                <!-- Tap to change photo -->
                 <de.hdodenhof.circleimageview.CircleImageView
                     android:id="@+id/iv_profile"
                     android:layout_width="90dp"
                     android:layout_height="90dp"
-                    android:src="@drawable/ic_account_circle"/>
+                    android:src="@drawable/ic_account_circle"
+                    android:clickable="true"
+                    android:focusable="true"/>
 
                 <TextView
-                    android:id="@+id/tv_name"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="User Name"
-                    android:textSize="20sp"
-                    android:textStyle="bold"
-                    android:textColor="@color/md_theme_onSurface"
-                    android:layout_marginTop="12dp"/>
+                    android:text="Tap photo to change"
+                    android:textSize="11sp"
+                    android:textColor="@color/md_theme_onSurfaceVariant"
+                    android:layout_marginTop="6dp"/>
 
                 <TextView
                     android:id="@+id/tv_email"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:textSize="14sp"
+                    android:textSize="13sp"
                     android:textColor="@color/md_theme_onSurfaceVariant"
-                    android:layout_marginTop="4dp"/>
-
-                <TextView
-                    android:id="@+id/tv_phone"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:textSize="14sp"
-                    android:textColor="@color/md_theme_onSurfaceVariant"
-                    android:layout_marginTop="4dp"/>
-
-                <com.google.android.material.chip.Chip
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="User"
-                    android:layout_marginTop="8dp"
-                    app:chipBackgroundColor="@color/md_theme_primaryContainer"
-                    android:textColor="@color/md_theme_onPrimaryContainer"/>
+                    android:layout_marginTop="8dp"/>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/til_name"
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Full Name"
+            app:startIconDrawable="@drawable/ic_person">
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/et_name"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="textPersonName"/>
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/til_phone"
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Phone"
+            android:layout_marginTop="16dp"
+            app:startIconDrawable="@drawable/ic_phone">
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/et_phone"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="phone"/>
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_save"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:text="Save Profile"
+            android:textSize="15sp"
+            android:layout_marginTop="24dp"
+            app:cornerRadius="12dp"
+            app:icon="@drawable/ic_save"/>
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_logout"
@@ -75,8 +99,10 @@
             android:layout_width="match_parent"
             android:layout_height="52dp"
             android:text="Logout"
-            app:icon="@drawable/ic_logout"
+            android:layout_marginTop="12dp"
+            android:layout_marginBottom="24dp"
             app:cornerRadius="12dp"
-            android:layout_marginBottom="24dp"/>
+            app:icon="@drawable/ic_logout"/>
+
     </LinearLayout>
 </ScrollView>
