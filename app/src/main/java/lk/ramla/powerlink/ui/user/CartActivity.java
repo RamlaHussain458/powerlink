@@ -23,15 +23,6 @@ import lk.ramla.powerlink.model.CartItem;
 import lk.ramla.powerlink.utils.CartManager;
 import lk.ramla.powerlink.utils.Constants;
 
-/**
- * CartActivity — shows all items the user has added to their cart.
- *
- * Fixes applied:
- *  • WindowCompat.setDecorFitsSystemWindows(false) draws behind system bars so
- *    the toolbar respects the status bar and the checkout button respects the nav bar.
- *  • WindowInsets listener on btn_checkout adds exact nav-bar bottom padding at runtime.
- *  • DatePickerDialog in CartAdapter now blocks past dates via setMinDate().
- */
 public class CartActivity extends AppCompatActivity {
 
     private ActivityCartBinding binding;
@@ -41,9 +32,6 @@ public class CartActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-
-        // Draw edge-to-edge so the toolbar sits under the status bar correctly
-        // and we can apply precise insets to the checkout button.
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
 
         binding = ActivityCartBinding.inflate(getLayoutInflater());
@@ -51,14 +39,14 @@ public class CartActivity extends AppCompatActivity {
 
         cartManager = CartManager.getInstance();
 
+        // Toolbar
         setSupportActionBar(binding.toolbar);
         if (getSupportActionBar() != null) {
             getSupportActionBar().setDisplayHomeAsUpEnabled(true);
             getSupportActionBar().setTitle("My Cart");
         }
 
-        // Push the checkout button up by exactly the system navigation bar height
-        // so it never overlaps the gesture bar or 3-button nav.
+        // Apply nav bar inset to checkout button bottom margin
         ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (v, insets) -> {
             int navBarHeight = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom;
             android.view.ViewGroup.MarginLayoutParams lp =
@@ -68,8 +56,10 @@ public class CartActivity extends AppCompatActivity {
             return insets;
         });
 
+        // "Browse Equipment" CTA on the empty state goes back to the previous screen
+        binding.btnBrowse.setOnClickListener(v -> finish());
+
         setupRecyclerView();
-        updateTotal();
 
         binding.btnCheckout.setOnClickListener(v -> attemptCheckout());
     }
@@ -80,9 +70,7 @@ public class CartActivity extends AppCompatActivity {
         return true;
     }
 
-    // -------------------------------------------------------------------------
-    // RecyclerView
-    // -------------------------------------------------------------------------
+    // ── RecyclerView ──────────────────────────────────────────────────────────
 
     private void setupRecyclerView() {
         List<CartItem> items = cartManager.getItems();
@@ -101,33 +89,34 @@ public class CartActivity extends AppCompatActivity {
 
         binding.rvCart.setLayoutManager(new LinearLayoutManager(this));
         binding.rvCart.setAdapter(adapter);
-        binding.rvCart.setVisibility(View.VISIBLE);
-        binding.tvEmptyCart.setVisibility(View.GONE);
-        binding.btnCheckout.setVisibility(View.VISIBLE);
+        showCartState();
     }
 
     private void showEmptyState() {
+        binding.layoutEmptyCart.setVisibility(View.VISIBLE);
         binding.rvCart.setVisibility(View.GONE);
-        binding.tvEmptyCart.setVisibility(View.VISIBLE);
-        binding.tvGrandTotal.setVisibility(View.GONE);
-        binding.btnCheckout.setVisibility(View.GONE);
+        binding.layoutCartFooter.setVisibility(View.GONE);
+    }
+
+    private void showCartState() {
+        binding.layoutEmptyCart.setVisibility(View.GONE);
+        binding.rvCart.setVisibility(View.VISIBLE);
+        binding.layoutCartFooter.setVisibility(View.VISIBLE);
+        binding.btnCheckout.setVisibility(View.VISIBLE);
+        updateTotal();
     }
 
     private void updateTotal() {
         double total = cartManager.grandTotal();
         binding.tvGrandTotal.setText(
-                String.format(Locale.getDefault(), "Total: Rs. %.2f", total));
-        binding.tvGrandTotal.setVisibility(View.VISIBLE);
+                String.format(Locale.getDefault(), "Rs. %.2f", total));
     }
 
-    // -------------------------------------------------------------------------
-    // Checkout
-    // -------------------------------------------------------------------------
+    // ── Checkout ──────────────────────────────────────────────────────────────
 
     private void attemptCheckout() {
         List<CartItem> items = cartManager.getItems();
 
-        // Validate every item has a date
         for (CartItem item : items) {
             if (item.getBookingDate().isEmpty()) {
                 Toast.makeText(this,
@@ -141,7 +130,6 @@ public class CartActivity extends AppCompatActivity {
         if (user == null) return;
 
         CartItem first = items.get(0);
-
         Intent intent = new Intent(this, BookingCheckoutActivity.class);
         intent.putExtra(Constants.EXTRA_EQUIPMENT_ID,    first.getEquipment().getEquipmentId());
         intent.putExtra(BookingCheckoutActivity.EXTRA_EQUIPMENT_NAME, first.getEquipment().getName());

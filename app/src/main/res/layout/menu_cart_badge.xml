@@ -2,20 +2,20 @@
 <!--
     res/layout/menu_cart_badge.xml
 
-    Action-view layout used by the "My Cart" item in drawer_menu.xml.
+    Action-view layout used by the "My Cart" item in the navigation drawer menu.
     Shows a red circular badge with the current item count.
     The badge is GONE when the cart is empty.
 
-    UserDashboardActivity finds this view via:
-        MenuItem cartItem = binding.navView.getMenu().findItem(R.id.drawer_cart);
-        tvDrawerCartBadge = cartItem.getActionView().findViewById(R.id.tv_cart_badge);
+    Fixed: badge is now fully visible (not half-hidden) using a proper
+    FrameLayout with enough width so the badge renders inside bounds.
 -->
 <FrameLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="wrap_content"
+    android:layout_width="48dp"
     android:layout_height="match_parent"
     android:gravity="center_vertical"
-    android:paddingEnd="16dp">
+    android:clipChildren="false"
+    android:clipToPadding="false">
 
     <TextView
         android:id="@+id/tv_cart_badge"
@@ -24,7 +24,7 @@
         android:layout_gravity="center"
         android:background="@drawable/bg_badge_circle"
         android:gravity="center"
-        android:textColor="@android:color/white"
+        android:textColor="@color/md_theme_onPrimary"
         android:textSize="10sp"
         android:textStyle="bold"
         android:visibility="gone"/>

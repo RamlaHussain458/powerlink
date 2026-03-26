@@ -16,15 +16,17 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:fitsSystemWindows="true"
-            android:backgroundTint="@color/md_theme_surfaceContainerHigh">
+            android:backgroundTint="@color/md_theme_primary"
+            >
 
             <androidx.appcompat.widget.Toolbar
                 android:id="@+id/toolbar"
                 android:layout_width="match_parent"
                 android:layout_height="?attr/actionBarSize"
                 app:title="Provider Dashboard"
-                app:titleTextColor="@color/md_theme_onSurface"
-                app:navigationIcon="@drawable/ic_menu"/>
+                app:titleTextColor="@color/md_theme_onPrimary"
+                app:navigationIcon="@drawable/ic_menu"
+                app:navigationIconTint="@color/md_theme_onPrimary"/>
         </com.google.android.material.appbar.AppBarLayout>
 
         <!-- Main content area -->
@@ -254,9 +256,9 @@
             android:fitsSystemWindows="true"
             android:background="@color/md_theme_surfaceContainerHigh"
             app:menu="@menu/menu_provider_bottom_nav"
-            app:itemIconTint="@color/md_theme_onSurfaceVariant"
-            app:itemTextColor="@color/md_theme_onSurfaceVariant"
-          />
+            app:itemIconTint="@drawable/nav_item_color"
+            app:itemTextColor="@drawable/nav_item_color"
+            />
 
     </androidx.coordinatorlayout.widget.CoordinatorLayout>
 

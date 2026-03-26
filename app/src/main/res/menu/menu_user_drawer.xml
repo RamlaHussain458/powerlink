@@ -10,6 +10,11 @@
             android:id="@+id/drawer_bookings"
             android:icon="@drawable/ic_bookings"
             android:title="My Bookings"/>
+        <!-- FIX: map entry for the user drawer -->
+        <item
+            android:id="@+id/drawer_map"
+            android:icon="@drawable/ic_location"
+            android:title="Browse Map"/>
         <item
             android:id="@+id/drawer_cart"
             android:icon="@drawable/ic_cart"
