@@ -61,12 +61,10 @@ public class CartActivity extends AppCompatActivity {
         // so it never overlaps the gesture bar or 3-button nav.
         ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (v, insets) -> {
             int navBarHeight = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom;
-            binding.btnCheckout.setPadding(
-                    binding.btnCheckout.getPaddingLeft(),
-                    binding.btnCheckout.getPaddingTop(),
-                    binding.btnCheckout.getPaddingRight(),
-                    navBarHeight + getResources().getDimensionPixelSize(
-                            com.google.android.material.R.dimen.m3_btn_content_padding_bottom));
+            android.view.ViewGroup.MarginLayoutParams lp =
+                    (android.view.ViewGroup.MarginLayoutParams) binding.btnCheckout.getLayoutParams();
+            lp.bottomMargin = navBarHeight + (int)(16 * getResources().getDisplayMetrics().density);
+            binding.btnCheckout.setLayoutParams(lp);
             return insets;
         });
 
