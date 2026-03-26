@@ -42,6 +42,7 @@ dependencies {
     implementation libs.firebase.auth
     implementation libs.firebase.firestore
     implementation libs.firebase.storage
+    implementation 'com.google.firebase:firebase-messaging:24.0.0'
 
     // Google Sign-In
     implementation libs.play.services.auth
@@ -68,4 +69,7 @@ dependencies {
 
     // CircleImageView
     implementation libs.circleimageview
+
+    implementation libs.payhere.android.sdk
+    implementation libs.gson
 }

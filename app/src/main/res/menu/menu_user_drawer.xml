@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<menu xmlns:android="http://schemas.android.com/apk/res/android">
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
     <group android:checkableBehavior="single">
         <item
             android:id="@+id/drawer_home"
@@ -9,6 +10,12 @@
             android:id="@+id/drawer_bookings"
             android:icon="@drawable/ic_bookings"
             android:title="My Bookings"/>
+        <item
+            android:id="@+id/drawer_cart"
+            android:icon="@drawable/ic_cart"
+            android:title="My Cart"
+            app:actionLayout="@layout/menu_cart_badge"
+            app:showAsAction="never"/>
         <item
             android:id="@+id/drawer_profile"
             android:icon="@drawable/ic_person"

@@ -47,4 +47,20 @@
     <string name="pending">Pending</string>
     <string name="confirmed">Confirmed</string>
     <string name="default_web_client_id" translatable="false">YOUR_WEB_CLIENT_ID</string>
+
+    <string-array name="equipment_types">
+        <item>Generator (Petrol)</item>
+        <item>Generator (Diesel)</item>
+        <item>Generator (Gas)</item>
+        <item>Inverter &amp; Battery System</item>
+        <item>Solar Power System</item>
+        <item>UPS (Uninterruptible Power Supply)</item>
+        <item>Industrial Power Bank</item>
+        <item>Battery Pack</item>
+        <item>Extension Cables &amp; Power Strips</item>
+        <item>Voltage Stabilizer</item>
+        <item>Automatic Transfer Switch (ATS)</item>
+        <item>LED Lighting Set</item>
+        <item>Other</item>
+    </string-array>
 </resources>

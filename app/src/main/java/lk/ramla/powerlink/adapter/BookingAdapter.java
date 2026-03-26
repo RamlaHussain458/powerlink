@@ -53,21 +53,29 @@ public class BookingAdapter extends ListAdapter<Booking, BookingAdapter.ViewHold
             b.tvEquipmentName.setText(booking.getEquipmentName());
             b.tvProviderName.setText(booking.getProviderName());
             b.tvBookingDate.setText(booking.getBookingDate());
-            b.tvPrice.setText(String.format(Locale.getDefault(), "$%.2f/day", booking.getPricePerDay()));
+            b.tvPrice.setText(String.format(Locale.getDefault(), "Rs. %.2f/day", booking.getPricePerDay()));
 
             String status = booking.getStatus();
             b.chipStatus.setText(status != null ? capitalize(status) : "Pending");
 
             // Color chip by status
-            if ("confirmed".equals(status)) {
-                b.chipStatus.setChipBackgroundColorResource(lk.ramla.powerlink.R.color.status_approved);
-                b.chipStatus.setTextColor(Color.WHITE);
-            } else if ("cancelled".equals(status)) {
-                b.chipStatus.setChipBackgroundColorResource(lk.ramla.powerlink.R.color.status_suspended);
-                b.chipStatus.setTextColor(Color.WHITE);
-            } else {
-                b.chipStatus.setChipBackgroundColorResource(lk.ramla.powerlink.R.color.status_pending);
-                b.chipStatus.setTextColor(Color.BLACK);
+            switch (status != null ? status : "") {
+                case "confirmed":
+                case "delivered":
+                case "completed":
+                    b.chipStatus.setChipBackgroundColorResource(
+                            lk.ramla.powerlink.R.color.status_approved);
+                    b.chipStatus.setTextColor(Color.WHITE);
+                    break;
+                case "cancelled":
+                    b.chipStatus.setChipBackgroundColorResource(
+                            lk.ramla.powerlink.R.color.status_suspended);
+                    b.chipStatus.setTextColor(Color.WHITE);
+                    break;
+                default:
+                    b.chipStatus.setChipBackgroundColorResource(
+                            lk.ramla.powerlink.R.color.status_pending);
+                    b.chipStatus.setTextColor(Color.BLACK);
             }
         }
 

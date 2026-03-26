@@ -9,6 +9,8 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.messaging.FirebaseMessaging;
+import lk.ramla.powerlink.service.PowerLinkMessagingService;
 import lk.ramla.powerlink.databinding.ActivitySplashBinding;
 import lk.ramla.powerlink.ui.auth.LoginActivity;
 import lk.ramla.powerlink.ui.common.PendingApprovalActivity;
@@ -65,6 +67,11 @@ public class SplashActivity extends AppCompatActivity {
             navigated = true;
 
             if (resource.isSuccess()) {
+                // Refresh FCM token on every successful session start so
+                // the token in Firestore is always up to date.
+                FirebaseMessaging.getInstance().getToken()
+                        .addOnSuccessListener(PowerLinkMessagingService::saveFcmToken);
+
                 String role = resource.data;
                 Intent intent;
                 if (role.equals("user")) {
