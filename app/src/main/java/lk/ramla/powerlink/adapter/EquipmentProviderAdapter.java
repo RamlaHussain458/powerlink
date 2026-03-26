@@ -69,16 +69,20 @@ public class EquipmentProviderAdapter extends ListAdapter<Equipment, EquipmentPr
         void bind(Equipment equipment) {
             b.tvName.setText(equipment.getName());
             b.tvType.setText(equipment.getType());
-            b.tvPrice.setText(String.format(Locale.getDefault(), "$%.2f/day", equipment.getPricePerDay()));
+            b.tvPrice.setText(String.format(Locale.getDefault(), "Rs. %.2f/day", equipment.getPricePerDay()));
 
             if (equipment.isAvailable()) {
                 b.tvStatus.setText("Available");
                 b.tvStatus.setTextColor(Color.parseColor("#4CAF50"));
-                b.btnToggle.setText("Mark Unavailable");
+                // Eye icon = currently visible/available → tap to hide/make unavailable
+                b.btnToggle.setIconResource(R.drawable.ic_visibility);
+                b.btnToggle.setContentDescription("Mark unavailable");
             } else {
                 b.tvStatus.setText("Unavailable");
                 b.tvStatus.setTextColor(Color.parseColor("#F44336"));
-                b.btnToggle.setText("Mark Available");
+                // Eye-off icon = currently hidden → tap to show/make available
+                b.btnToggle.setIconResource(R.drawable.ic_visibility_off);
+                b.btnToggle.setContentDescription("Mark available");
             }
 
             if (equipment.getImageUrl() != null && !equipment.getImageUrl().isEmpty()) {

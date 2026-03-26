@@ -49,4 +49,11 @@ public class EquipmentViewModel extends AndroidViewModel {
     public void deleteEquipment(String providerId, String equipmentId) {
         repository.deleteEquipment(providerId, equipmentId, deleteResult);
     }
+
+    @Override
+    protected void onCleared() {
+        super.onCleared();
+        // Remove Firestore real-time listener to avoid callbacks after ViewModel is destroyed
+        repository.removeProviderEquipmentListener();
+    }
 }

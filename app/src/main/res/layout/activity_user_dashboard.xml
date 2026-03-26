@@ -5,6 +5,7 @@
     android:id="@+id/drawer_layout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:fitsSystemWindows="true"
     android:background="@color/md_theme_background">
 
     <androidx.coordinatorlayout.widget.CoordinatorLayout
@@ -14,6 +15,7 @@
         <com.google.android.material.appbar.AppBarLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:fitsSystemWindows="true"
             android:backgroundTint="@color/md_theme_surfaceContainerHigh">
 
             <androidx.appcompat.widget.Toolbar
@@ -32,7 +34,6 @@
             app:layout_behavior="@string/appbar_scrolling_view_behavior"
             android:paddingBottom="72dp">
 
-            <!-- Welcome card -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/card_welcome"
                 android:layout_width="match_parent"
@@ -82,6 +83,7 @@
             </com.google.android.material.card.MaterialCardView>
 
             <TextView
+                android:id="@+id/tv_providers_label"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Available Providers"
@@ -132,11 +134,11 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_gravity="bottom"
+            android:fitsSystemWindows="true"
             android:background="@color/md_theme_surfaceContainerHigh"
             app:menu="@menu/menu_user_bottom_nav"
             app:itemIconTint="@color/md_theme_onSurfaceVariant"
-            app:itemTextColor="@color/md_theme_onSurfaceVariant"
-            />
+            app:itemTextColor="@color/md_theme_onSurfaceVariant"/>
 
     </androidx.coordinatorlayout.widget.CoordinatorLayout>
 
@@ -145,6 +147,7 @@
         android:layout_width="280dp"
         android:layout_height="match_parent"
         android:layout_gravity="start"
+        android:fitsSystemWindows="true"
         android:background="@color/md_theme_surfaceContainerLow"
         app:headerLayout="@layout/nav_header_user"
         app:menu="@menu/menu_user_drawer"/>

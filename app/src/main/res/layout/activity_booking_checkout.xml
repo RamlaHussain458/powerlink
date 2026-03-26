@@ -4,12 +4,14 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/background">
+    android:background="@color/md_theme_background"
+    android:fitsSystemWindows="true">
 
     <!-- Toolbar -->
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content">
+        android:layout_height="wrap_content"
+        android:fitsSystemWindows="true">
 
         <androidx.appcompat.widget.Toolbar
             android:id="@+id/toolbar"
@@ -17,7 +19,7 @@
             android:layout_height="?attr/actionBarSize"
             app:title="Checkout"
             app:titleTextColor="@android:color/white"
-            android:background="@color/colorPrimary" />
+            android:background="@color/md_theme_primary" />
     </com.google.android.material.appbar.AppBarLayout>
 
     <androidx.core.widget.NestedScrollView
@@ -30,7 +32,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="16dp">
+            android:padding="16dp"
+            android:paddingBottom="32dp">
 
             <!-- Booking Summary Card -->
             <androidx.cardview.widget.CardView
@@ -76,7 +79,7 @@
                         android:layout_height="wrap_content"
                         android:textSize="16sp"
                         android:textStyle="bold"
-                        android:textColor="@color/colorPrimary"
+                        android:textColor="@color/md_theme_primary"
                         android:layout_marginTop="8dp"
                         android:text="Total: LKR 0.00" />
                 </LinearLayout>
@@ -95,7 +98,6 @@
                     android:layout_height="wrap_content"
                     android:orientation="vertical">
 
-                    <!-- Section Header (tappable to collapse) -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -120,7 +122,6 @@
                             android:contentDescription="Toggle shipping" />
                     </LinearLayout>
 
-                    <!-- Collapsible body -->
                     <LinearLayout
                         android:id="@+id/layout_shipping_body"
                         android:layout_width="match_parent"
@@ -141,7 +142,8 @@
                                 android:id="@+id/et_shipping_name"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:inputType="textPersonName" />
+                                android:inputType="textPersonName"
+                                android:imeOptions="actionNext" />
                         </com.google.android.material.textfield.TextInputLayout>
 
                         <com.google.android.material.textfield.TextInputLayout
@@ -154,7 +156,8 @@
                                 android:id="@+id/et_shipping_email"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:inputType="textEmailAddress" />
+                                android:inputType="textEmailAddress"
+                                android:imeOptions="actionNext" />
                         </com.google.android.material.textfield.TextInputLayout>
 
                         <com.google.android.material.textfield.TextInputLayout
@@ -167,7 +170,8 @@
                                 android:id="@+id/et_shipping_contact"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:inputType="phone" />
+                                android:inputType="phone"
+                                android:imeOptions="actionNext" />
                         </com.google.android.material.textfield.TextInputLayout>
 
                         <com.google.android.material.textfield.TextInputLayout
@@ -180,7 +184,8 @@
                                 android:id="@+id/et_shipping_address1"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:inputType="textPostalAddress" />
+                                android:inputType="textPostalAddress"
+                                android:imeOptions="actionNext" />
                         </com.google.android.material.textfield.TextInputLayout>
 
                         <com.google.android.material.textfield.TextInputLayout
@@ -193,7 +198,8 @@
                                 android:id="@+id/et_shipping_address2"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:inputType="textPostalAddress" />
+                                android:inputType="textPostalAddress"
+                                android:imeOptions="actionNext" />
                         </com.google.android.material.textfield.TextInputLayout>
 
                         <LinearLayout
@@ -213,7 +219,8 @@
                                     android:id="@+id/et_shipping_city"
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
-                                    android:inputType="textCapWords" />
+                                    android:inputType="textCapWords"
+                                    android:imeOptions="actionNext" />
                             </com.google.android.material.textfield.TextInputLayout>
 
                             <com.google.android.material.textfield.TextInputLayout
@@ -227,11 +234,11 @@
                                     android:id="@+id/et_shipping_postcode"
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
-                                    android:inputType="number" />
+                                    android:inputType="number"
+                                    android:imeOptions="actionDone" />
                             </com.google.android.material.textfield.TextInputLayout>
                         </LinearLayout>
 
-                        <!-- Same as shipping checkbox -->
                         <CheckBox
                             android:id="@+id/check_same_as_shipping"
                             android:layout_width="match_parent"
@@ -258,7 +265,6 @@
                     android:layout_height="wrap_content"
                     android:orientation="vertical">
 
-                    <!-- Section Header -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -283,7 +289,6 @@
                             android:contentDescription="Toggle billing" />
                     </LinearLayout>
 
-                    <!-- Collapsible billing body -->
                     <LinearLayout
                         android:id="@+id/layout_billing_body"
                         android:layout_width="match_parent"
@@ -304,7 +309,8 @@
                                 android:id="@+id/et_billing_name"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:inputType="textPersonName" />
+                                android:inputType="textPersonName"
+                                android:imeOptions="actionNext" />
                         </com.google.android.material.textfield.TextInputLayout>
 
                         <com.google.android.material.textfield.TextInputLayout
@@ -317,7 +323,8 @@
                                 android:id="@+id/et_billing_email"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:inputType="textEmailAddress" />
+                                android:inputType="textEmailAddress"
+                                android:imeOptions="actionNext" />
                         </com.google.android.material.textfield.TextInputLayout>
 
                         <com.google.android.material.textfield.TextInputLayout
@@ -330,7 +337,8 @@
                                 android:id="@+id/et_billing_contact"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:inputType="phone" />
+                                android:inputType="phone"
+                                android:imeOptions="actionNext" />
                         </com.google.android.material.textfield.TextInputLayout>
 
                         <com.google.android.material.textfield.TextInputLayout
@@ -343,7 +351,8 @@
                                 android:id="@+id/et_billing_address1"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:inputType="textPostalAddress" />
+                                android:inputType="textPostalAddress"
+                                android:imeOptions="actionNext" />
                         </com.google.android.material.textfield.TextInputLayout>
 
                         <com.google.android.material.textfield.TextInputLayout
@@ -356,7 +365,8 @@
                                 android:id="@+id/et_billing_address2"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:inputType="textPostalAddress" />
+                                android:inputType="textPostalAddress"
+                                android:imeOptions="actionNext" />
                         </com.google.android.material.textfield.TextInputLayout>
 
                         <LinearLayout
@@ -376,7 +386,8 @@
                                     android:id="@+id/et_billing_city"
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
-                                    android:inputType="textCapWords" />
+                                    android:inputType="textCapWords"
+                                    android:imeOptions="actionNext" />
                             </com.google.android.material.textfield.TextInputLayout>
 
                             <com.google.android.material.textfield.TextInputLayout
@@ -384,30 +395,31 @@
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
                                 android:layout_marginStart="4dp"
-                                android:hint="Postcode"
+                                android:hint="Postal Code"
                                 style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox">
                                 <com.google.android.material.textfield.TextInputEditText
                                     android:id="@+id/et_billing_postcode"
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
-                                    android:inputType="number" />
+                                    android:inputType="number"
+                                    android:imeOptions="actionDone" />
                             </com.google.android.material.textfield.TextInputLayout>
                         </LinearLayout>
                     </LinearLayout>
                 </LinearLayout>
             </androidx.cardview.widget.CardView>
 
-            <!-- Pay Now button -->
+            <!-- Pay Now button — bottom margin gives clearance from nav bar;
+                 BookingCheckoutActivity applies WindowInsets at runtime for exact height -->
             <Button
                 android:id="@+id/btn_pay_now"
                 android:layout_width="match_parent"
                 android:layout_height="56dp"
                 android:text="Pay Now"
                 android:textSize="16sp"
-                android:backgroundTint="@color/colorPrimary"
-                android:layout_marginBottom="8dp" />
+                android:backgroundTint="@color/md_theme_primary"
+                android:layout_marginBottom="24dp" />
 
-            <!-- Progress bar (hidden by default) -->
             <ProgressBar
                 android:id="@+id/progress_bar"
                 android:layout_width="wrap_content"
