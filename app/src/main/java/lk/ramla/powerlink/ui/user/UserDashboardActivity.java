@@ -24,6 +24,7 @@ import lk.ramla.powerlink.R;
 import lk.ramla.powerlink.adapter.ProviderAdapter;
 import lk.ramla.powerlink.databinding.ActivityUserDashboardBinding;
 import lk.ramla.powerlink.ui.auth.LoginActivity;
+import lk.ramla.powerlink.ui.map.ProvidersMapActivity;
 import lk.ramla.powerlink.utils.CartManager;
 import lk.ramla.powerlink.viewmodel.AuthViewModel;
 import lk.ramla.powerlink.viewmodel.ProviderViewModel;
@@ -43,7 +44,6 @@ public class UserDashboardActivity extends AppCompatActivity
     private UserProfileFragment  profileFragment;
     private boolean suppressBottomNav = false;
 
-    // Drawer cart badge TextView (set in updateDrawerCartBadge)
     private TextView tvDrawerCartBadge;
 
     @Override
@@ -52,14 +52,13 @@ public class UserDashboardActivity extends AppCompatActivity
         binding = ActivityUserDashboardBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        // Handle edge-to-edge insets (required for targetSdk 35+)
         ViewCompat.setOnApplyWindowInsetsListener(binding.bottomNav, (v, insets) -> {
             int bottomInset = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom;
             v.setPadding(v.getPaddingLeft(), v.getPaddingTop(), v.getPaddingRight(), bottomInset);
             return insets;
         });
 
-        authViewModel    = new ViewModelProvider(this).get(AuthViewModel.class);
+        authViewModel     = new ViewModelProvider(this).get(AuthViewModel.class);
         providerViewModel = new ViewModelProvider(this).get(ProviderViewModel.class);
 
         if (authViewModel.getCurrentUser() == null) {
@@ -77,9 +76,7 @@ public class UserDashboardActivity extends AppCompatActivity
         loadProviders();
         showHomeContent();
 
-        // Register as a CartManager listener so badge updates automatically
         CartManager.getInstance().addChangeListener(this);
-        // Sync badge with current cart state (e.g. after returning from CartActivity)
         onCartChanged(CartManager.getInstance().getItemCount());
     }
 
@@ -89,9 +86,7 @@ public class UserDashboardActivity extends AppCompatActivity
         CartManager.getInstance().removeChangeListener(this);
     }
 
-    // =========================================================================
-    // CartChangeListener
-    // =========================================================================
+    // ── CartChangeListener ────────────────────────────────────────────────
 
     @Override
     public void onCartChanged(int itemCount) {
@@ -99,9 +94,7 @@ public class UserDashboardActivity extends AppCompatActivity
         updateDrawerCartBadge(itemCount);
     }
 
-    // =========================================================================
-    // Setup helpers
-    // =========================================================================
+    // ── Setup helpers ─────────────────────────────────────────────────────
 
     private void setupToolbar() {
         setSupportActionBar(binding.toolbar);
@@ -115,8 +108,6 @@ public class UserDashboardActivity extends AppCompatActivity
         toggle.syncState();
         binding.navView.setNavigationItemSelectedListener(this);
 
-        // Grab the cart badge TextView from the drawer cart menu item's action view
-        // (defined in drawer_menu.xml as app:actionLayout="@layout/menu_cart_badge")
         MenuItem cartItem = binding.navView.getMenu().findItem(R.id.drawer_cart);
         if (cartItem != null && cartItem.getActionView() != null) {
             tvDrawerCartBadge = cartItem.getActionView().findViewById(R.id.tv_cart_badge);
@@ -129,8 +120,10 @@ public class UserDashboardActivity extends AppCompatActivity
             int id = item.getItemId();
             if (id == R.id.nav_home)     { showHomeContent(); return true; }
             if (id == R.id.nav_bookings) { showBookings();    return true; }
-            if (id == R.id.nav_cart)     { openCart();        return true; }
-            if (id == R.id.nav_profile)  { showProfile();     return true; }
+            // FIX: open ProvidersMapActivity when the Map tab is tapped
+            if (id == R.id.nav_map)      { openProvidersMap(); return true; }
+            if (id == R.id.nav_cart)     { openCart();         return true; }
+            if (id == R.id.nav_profile)  { showProfile();      return true; }
             return false;
         });
     }
@@ -158,14 +151,13 @@ public class UserDashboardActivity extends AppCompatActivity
             binding.progressBar.setVisibility(View.GONE);
             if (resource.isSuccess() && resource.data != null) {
                 providerAdapter.submitList(resource.data);
-                binding.tvNoProviders.setVisibility(resource.data.isEmpty() ? View.VISIBLE : View.GONE);
+                binding.tvNoProviders.setVisibility(
+                        resource.data.isEmpty() ? View.VISIBLE : View.GONE);
             }
         });
     }
 
-    // =========================================================================
-    // Data loading
-    // =========================================================================
+    // ── Data loading ──────────────────────────────────────────────────────
 
     private void loadUserData() {
         authViewModel.fetchUserData(authViewModel.getCurrentUser().getUid());
@@ -176,9 +168,7 @@ public class UserDashboardActivity extends AppCompatActivity
         providerViewModel.loadApprovedProviders();
     }
 
-    // =========================================================================
-    // Drawer helpers
-    // =========================================================================
+    // ── Drawer helpers ────────────────────────────────────────────────────
 
     private void updateDrawerHeader(String name, String email, String photoUrl) {
         View headerView = binding.navView.getHeaderView(0);
@@ -186,14 +176,11 @@ public class UserDashboardActivity extends AppCompatActivity
         ((TextView) headerView.findViewById(R.id.tv_drawer_email)).setText(email);
         CircleImageView ivProfile = headerView.findViewById(R.id.iv_drawer_profile);
         if (photoUrl != null && !photoUrl.isEmpty()) {
-            Glide.with(this).load(photoUrl).placeholder(R.drawable.ic_account_circle).into(ivProfile);
+            Glide.with(this).load(photoUrl)
+                    .placeholder(R.drawable.ic_account_circle).into(ivProfile);
         }
     }
 
-    /**
-     * Show / hide the badge on the drawer's Cart menu item.
-     * The badge is a small TextView in an action-view layout.
-     */
     private void updateDrawerCartBadge(int count) {
         if (tvDrawerCartBadge == null) return;
         if (count > 0) {
@@ -204,13 +191,8 @@ public class UserDashboardActivity extends AppCompatActivity
         }
     }
 
-    // =========================================================================
-    // Bottom-nav badge helpers
-    // =========================================================================
+    // ── Bottom-nav badge helpers ──────────────────────────────────────────
 
-    /**
-     * Uses Material 3 BadgeDrawable on the bottom-nav Cart tab.
-     */
     private void updateBottomNavCartBadge(int count) {
         if (count > 0) {
             BadgeDrawable badge = binding.bottomNav.getOrCreateBadge(R.id.nav_cart);
@@ -221,9 +203,7 @@ public class UserDashboardActivity extends AppCompatActivity
         }
     }
 
-    // =========================================================================
-    // Navigation helpers
-    // =========================================================================
+    // ── Navigation helpers ────────────────────────────────────────────────
 
     private void showHomeContent() {
         binding.cardWelcome.setVisibility(View.VISIBLE);
@@ -244,10 +224,19 @@ public class UserDashboardActivity extends AppCompatActivity
         showFragment(profileFragment, "profile");
     }
 
+    // FIX: launch ProvidersMapActivity so users can browse providers on a map.
+    //      Reset selection back to Home after returning so the map tab doesn't
+    //      stay highlighted (same pattern as openCart).
+    private void openProvidersMap() {
+        startActivity(new Intent(this, ProvidersMapActivity.class));
+        suppressBottomNav = true;
+        binding.bottomNav.setSelectedItemId(R.id.nav_home);
+        suppressBottomNav = false;
+        showHomeContent();
+    }
+
     private void openCart() {
-        // Open CartActivity — when user returns, onResume will re-sync the badge
         startActivity(new Intent(this, CartActivity.class));
-        // Reset bottom-nav back to Home so the cart tab doesn't stay "selected"
         suppressBottomNav = true;
         binding.bottomNav.setSelectedItemId(R.id.nav_home);
         suppressBottomNav = false;
@@ -269,9 +258,7 @@ public class UserDashboardActivity extends AppCompatActivity
         ft.commit();
     }
 
-    // =========================================================================
-    // onResume — re-sync badge after returning from CartActivity
-    // =========================================================================
+    // ── onResume ──────────────────────────────────────────────────────────
 
     @Override
     protected void onResume() {
@@ -279,9 +266,7 @@ public class UserDashboardActivity extends AppCompatActivity
         onCartChanged(CartManager.getInstance().getItemCount());
     }
 
-    // =========================================================================
-    // NavigationView.OnNavigationItemSelectedListener
-    // =========================================================================
+    // ── NavigationView listener ───────────────────────────────────────────
 
     @Override
     public boolean onNavigationItemSelected(@NonNull MenuItem item) {
@@ -295,6 +280,9 @@ public class UserDashboardActivity extends AppCompatActivity
             binding.bottomNav.setSelectedItemId(R.id.nav_bookings);
         } else if (id == R.id.drawer_cart) {
             openCart();
+        } else if (id == R.id.drawer_map) {
+            // FIX: handle the map drawer item
+            openProvidersMap();
         } else if (id == R.id.drawer_profile) {
             showProfile();
             binding.bottomNav.setSelectedItemId(R.id.nav_profile);

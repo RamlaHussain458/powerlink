@@ -35,7 +35,7 @@ public class CartAdapter extends RecyclerView.Adapter<CartAdapter.ViewHolder> {
 
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
-        holder.bind(items.get(position), position);
+        holder.bind(items.get(position));
     }
 
     @Override
@@ -49,17 +49,17 @@ public class CartAdapter extends RecyclerView.Adapter<CartAdapter.ViewHolder> {
             this.b = b;
         }
 
-        void bind(CartItem item, int position) {
+        void bind(CartItem item) {
             b.tvCartName.setText(item.getEquipment().getName());
-            b.tvCartProvider.setText("Provider: " + item.getProviderName());
+            b.tvCartProvider.setText(item.getProviderName());
             b.tvCartPrice.setText(String.format(
-                    Locale.getDefault(), "Rs. %.2f/day", item.getEquipment().getPricePerDay()));
+                    Locale.getDefault(), "Rs. %.2f / day",
+                    item.getEquipment().getPricePerDay()));
 
-            // Show selected date or a prompt
-            String date = item.getBookingDate();
-            b.tvCartDate.setText(date.isEmpty() ? "Tap to select date" : "Date: " + date);
+            // Update date label
+            updateDateLabel(item.getBookingDate());
 
-            // Date picker — minimum date set to TODAY so past dates cannot be chosen
+            // Date picker — min date = today, no past dates
             b.tvCartDate.setOnClickListener(v -> {
                 Calendar cal = Calendar.getInstance();
                 DatePickerDialog dialog = new DatePickerDialog(
@@ -68,19 +68,26 @@ public class CartAdapter extends RecyclerView.Adapter<CartAdapter.ViewHolder> {
                             String picked = String.format(Locale.getDefault(),
                                     "%04d-%02d-%02d", y, m + 1, d);
                             item.setBookingDate(picked);
-                            b.tvCartDate.setText("Date: " + picked);
+                            updateDateLabel(picked);
                             notifyItemChanged(getAdapterPosition());
                         },
                         cal.get(Calendar.YEAR),
                         cal.get(Calendar.MONTH),
                         cal.get(Calendar.DAY_OF_MONTH));
-
-                // Prevent selecting today or any past date
                 dialog.getDatePicker().setMinDate(cal.getTimeInMillis());
                 dialog.show();
             });
 
-            b.btnRemoveCart.setOnClickListener(v -> removeListener.onRemove(getAdapterPosition()));
+            b.btnRemoveCart.setOnClickListener(v ->
+                    removeListener.onRemove(getAdapterPosition()));
+        }
+
+        private void updateDateLabel(String date) {
+            if (date == null || date.isEmpty()) {
+                b.tvDateLabel.setText("Tap to select booking date");
+            } else {
+                b.tvDateLabel.setText("Booking date: " + date);
+            }
         }
     }
 }

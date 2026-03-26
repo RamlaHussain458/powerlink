@@ -1,32 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView
+<LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/md_theme_background"
-    android:fitsSystemWindows="true"
-    android:fillViewport="true">
+    android:orientation="vertical"
+    android:background="#F0F4F8"
+    android:fitsSystemWindows="true">
 
+    <!-- ── Header — same colour as status bar to avoid the ugly split ── -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingHorizontal="28dp"
-        android:paddingTop="40dp"
-        android:paddingBottom="32dp">
+        android:gravity="center"
+        android:background="#1B3A57"
+        android:paddingTop="56dp"
+        android:paddingBottom="36dp"
+        android:paddingHorizontal="28dp">
 
-        <!-- Logo - large, transparent, centered -->
         <ImageView
             android:id="@+id/iv_logo"
-            android:layout_width="120dp"
-            android:layout_height="120dp"
+            android:layout_width="80dp"
+            android:layout_height="80dp"
             android:src="@drawable/powerlink_logo"
             android:scaleType="fitCenter"
-            android:background="@android:color/transparent"
-            android:contentDescription="PowerLink Logo"
-            android:layout_gravity="center"
-            android:layout_marginBottom="4dp"/>
+            android:contentDescription="PowerLink Logo"/>
 
         <TextView
             android:id="@+id/tv_title"
@@ -35,9 +34,8 @@
             android:text="PowerLink"
             android:textSize="30sp"
             android:textStyle="bold"
-            android:textColor="@color/md_theme_primary"
-            android:layout_gravity="center"
-            android:layout_marginTop="4dp"/>
+            android:textColor="#FFFFFF"
+            android:layout_marginTop="10dp"/>
 
         <TextView
             android:id="@+id/tv_subtitle"
@@ -45,143 +43,217 @@
             android:layout_height="wrap_content"
             android:text="Sign in to continue"
             android:textSize="14sp"
-            android:textColor="@color/md_theme_onSurfaceVariant"
-            android:layout_gravity="center"
-            android:layout_marginTop="4dp"
-            android:layout_marginBottom="32dp"/>
-
-        <!-- Email field - NO startIcon to avoid collision -->
-        <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/til_email"
-            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="Email Address">
-
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/et_email"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:inputType="textEmailAddress"
-                android:imeOptions="actionNext"
-                android:paddingStart="16dp"/>
-
-        </com.google.android.material.textfield.TextInputLayout>
-
-        <!-- Password field - NO startIcon -->
-        <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/til_password"
-            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="Password"
-            app:endIconMode="password_toggle"
-            android:layout_marginTop="16dp">
-
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/et_password"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:inputType="textPassword"
-                android:imeOptions="actionDone"
-                android:paddingStart="16dp"/>
-
-        </com.google.android.material.textfield.TextInputLayout>
-
-        <!-- Error text -->
-        <TextView
-            android:id="@+id/tv_error"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:textColor="@color/md_theme_error"
-            android:textSize="13sp"
-            android:visibility="gone"
-            android:layout_marginTop="6dp"/>
-
-        <!-- Forgot Password -->
-        <TextView
-            android:id="@+id/tv_forgot_password"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Forgot Password?"
-            android:textColor="@color/md_theme_primary"
-            android:textSize="13sp"
-            android:padding="4dp"
-            android:layout_gravity="end"
+            android:textColor="#A8C8E8"
             android:layout_marginTop="4dp"/>
 
-        <!-- Login Button -->
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btn_login"
-            android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:text="Login"
-            android:textSize="16sp"
-            android:layout_marginTop="24dp"
-            app:cornerRadius="12dp"/>
+    </LinearLayout>
 
-        <!-- Divider -->
+    <!-- ── Scrollable form ── -->
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:layout_marginVertical="16dp">
+            android:orientation="vertical"
+            android:paddingHorizontal="20dp"
+            android:paddingTop="28dp"
+            android:paddingBottom="36dp">
 
-            <View
-                android:layout_width="0dp"
-                android:layout_height="1dp"
-                android:layout_weight="1"
-                android:background="@color/md_theme_outlineVariant"/>
+            <!-- Form card -->
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:cardBackgroundColor="#FFFFFF"
+                app:cardCornerRadius="20dp"
+                app:cardElevation="0dp"
+                app:strokeColor="#DDE4EC"
+                app:strokeWidth="1dp"
+                android:layout_marginBottom="20dp">
 
-            <TextView
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="22dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Welcome back"
+                        android:textSize="20sp"
+                        android:textStyle="bold"
+                        android:textColor="#1B3A57"
+                        android:layout_marginBottom="18dp"/>
+
+                    <!-- Email -->
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/til_email"
+                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:hint="Email Address"
+                        app:boxCornerRadiusTopStart="10dp"
+                        app:boxCornerRadiusTopEnd="10dp"
+                        app:boxCornerRadiusBottomStart="10dp"
+                        app:boxCornerRadiusBottomEnd="10dp">
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/et_email"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:inputType="textEmailAddress"
+                            android:imeOptions="actionNext"/>
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                    <!-- Password -->
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/til_password"
+                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:hint="Password"
+                        app:endIconMode="password_toggle"
+                        app:boxCornerRadiusTopStart="10dp"
+                        app:boxCornerRadiusTopEnd="10dp"
+                        app:boxCornerRadiusBottomStart="10dp"
+                        app:boxCornerRadiusBottomEnd="10dp"
+                        android:layout_marginTop="14dp">
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/et_password"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:inputType="textPassword"
+                            android:imeOptions="actionDone"/>
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                    <!-- Error -->
+                    <TextView
+                        android:id="@+id/tv_error"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textColor="#C0392B"
+                        android:textSize="13sp"
+                        android:visibility="gone"
+                        android:layout_marginTop="6dp"/>
+
+                    <!-- Forgot Password — clearly tappable with ripple + larger touch area -->
+                    <TextView
+                        android:id="@+id/tv_forgot_password"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Forgot Password?"
+                        android:textColor="#1B6CA8"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        android:paddingTop="12dp"
+                        android:paddingBottom="6dp"
+                        android:paddingHorizontal="4dp"
+                        android:layout_gravity="end"
+                        android:background="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true"/>
+
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Login Button -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_login"
+                android:layout_width="match_parent"
+                android:layout_height="54dp"
+                android:text="Login"
+                android:textSize="16sp"
+                android:textColor="#FFFFFF"
+                android:backgroundTint="#1B3A57"
+                app:cornerRadius="14dp"/>
+
+            <!-- Divider -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_marginVertical="18dp">
+                <View
+                    android:layout_width="0dp"
+                    android:layout_height="1dp"
+                    android:layout_weight="1"
+                    android:background="#D0D8E4"/>
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="  or  "
+                    android:textSize="13sp"
+                    android:textColor="#7A8FA6"/>
+                <View
+                    android:layout_width="0dp"
+                    android:layout_height="1dp"
+                    android:layout_weight="1"
+                    android:background="#D0D8E4"/>
+            </LinearLayout>
+
+            <!-- Google Sign-In — white background, real Google brand colours -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_google_sign_in"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="54dp"
+                android:text="Continue with Google"
+                android:textSize="14sp"
+                android:textColor="#3C4043"
+                app:icon="@drawable/ic_google"
+                app:iconGravity="textStart"
+                app:iconPadding="12dp"
+                app:strokeColor="#DADCE0"
+                app:strokeWidth="1.5dp"
+                android:backgroundTint="#FFFFFF"
+                app:cornerRadius="14dp"/>
+
+            <!-- Progress -->
+            <ProgressBar
+                android:id="@+id/progress_bar"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="  or  "
-                android:textSize="13sp"
-                android:textColor="@color/md_theme_onSurfaceVariant"/>
+                android:visibility="gone"
+                android:layout_gravity="center"
+                android:layout_marginTop="14dp"/>
 
-            <View
-                android:layout_width="0dp"
-                android:layout_height="1dp"
-                android:layout_weight="1"
-                android:background="@color/md_theme_outlineVariant"/>
+            <!-- Register link — split so only "Register" looks like a tappable link -->
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_gravity="center"
+                android:layout_marginTop="22dp"
+                android:gravity="center_vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Don't have an account? "
+                    android:textColor="#5A6D7E"
+                    android:textSize="14sp"/>
+
+                <TextView
+                    android:id="@+id/tv_register"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Register"
+                    android:textColor="#1B6CA8"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    android:paddingVertical="8dp"
+                    android:paddingHorizontal="4dp"
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"/>
+
+            </LinearLayout>
+
         </LinearLayout>
+    </ScrollView>
 
-        <!-- Google Sign-In Button -->
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btn_google_sign_in"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:text="Continue with Google"
-            android:textSize="14sp"
-            app:icon="@drawable/ic_google"
-            app:iconGravity="textStart"
-            app:iconPadding="12dp"
-            app:cornerRadius="12dp"/>
-
-        <!-- Progress -->
-        <ProgressBar
-            android:id="@+id/progress_bar"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:visibility="gone"
-            android:indeterminateTint="@color/md_theme_primary"
-            android:layout_gravity="center"
-            android:layout_marginTop="12dp"/>
-
-        <!-- Register link -->
-        <TextView
-            android:id="@+id/tv_register"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Don't have an account? Register"
-            android:textColor="@color/md_theme_primary"
-            android:textSize="14sp"
-            android:padding="8dp"
-            android:layout_gravity="center"
-            android:layout_marginTop="12dp"/>
-
-    </LinearLayout>
-</ScrollView>
+</LinearLayout>

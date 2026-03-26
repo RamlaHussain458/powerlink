@@ -1,4 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+    item_cart.xml — Redesigned cart item card.
+
+    Design:
+    • Matches the app's existing card style (surfaceContainerHigh bg, 16dp corner, 0dp elevation + stroke)
+    • Left accent strip in primary color for visual interest
+    • Icon-only remove button (trash icon) in error color — no plain text "Remove"
+    • Date row uses ic_calendar (theme-aware ?attr/colorPrimary fill) — visible in both light/dark
+    • Price chip styled with primaryContainer background
+-->
 <com.google.android.material.card.MaterialCardView
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -6,7 +16,8 @@
     android:layout_height="wrap_content"
     android:layout_marginHorizontal="16dp"
     android:layout_marginVertical="8dp"
-    app:cardCornerRadius="14dp"
+    app:cardBackgroundColor="@color/md_theme_surfaceContainerHigh"
+    app:cardCornerRadius="16dp"
     app:cardElevation="0dp"
     app:strokeColor="@color/md_theme_outlineVariant"
     app:strokeWidth="1dp">
@@ -14,65 +25,119 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="16dp">
+        android:orientation="horizontal">
 
-        <!-- Name + Remove button -->
+        <!-- Left accent bar -->
+        <View
+            android:layout_width="4dp"
+            android:layout_height="match_parent"
+            android:background="@color/md_theme_primary"/>
+
+        <!-- Main content -->
         <LinearLayout
-            android:layout_width="match_parent"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical">
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:padding="14dp">
 
-            <TextView
-                android:id="@+id/tv_cart_name"
-                android:layout_width="0dp"
+            <!-- Row 1: Name + Remove icon -->
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:textSize="16sp"
-                android:textStyle="bold"
-                android:textColor="@color/md_theme_onSurface"/>
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_remove_cart"
-                style="@style/Widget.Material3.Button.TextButton"
+                <TextView
+                    android:id="@+id/tv_cart_name"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:textSize="16sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/md_theme_onSurface"
+                    android:maxLines="2"
+                    android:ellipsize="end"/>
+
+                <!-- Icon-only remove button -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_remove_cart"
+                    style="@style/Widget.Material3.Button.IconButton"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:contentDescription="Remove item"
+                    app:icon="@drawable/ic_remove_item"
+                    app:iconTint="@color/md_theme_error"
+                    app:iconSize="20dp"/>
+            </LinearLayout>
+
+            <!-- Row 2: Provider -->
+            <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Remove"
-                android:textColor="@color/md_theme_error"
-                android:textSize="12sp"/>
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_marginTop="4dp">
+
+                <ImageView
+                    android:layout_width="13dp"
+                    android:layout_height="13dp"
+                    android:src="@drawable/ic_person"
+                    app:tint="@color/md_theme_onSurfaceVariant"
+                    android:contentDescription="provider"/>
+
+                <TextView
+                    android:id="@+id/tv_cart_provider"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textSize="12sp"
+                    android:textColor="@color/md_theme_onSurfaceVariant"
+                    android:layout_marginStart="4dp"/>
+            </LinearLayout>
+
+            <!-- Row 3: Price chip -->
+            <TextView
+                android:id="@+id/tv_cart_price"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_price_chip"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="4dp"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:textColor="@color/md_theme_onPrimaryContainer"/>
+
+            <!-- Row 4: Date picker row -->
+            <LinearLayout
+                android:id="@+id/tv_cart_date"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_date_chip"
+                android:padding="10dp"
+                android:clickable="true"
+                android:focusable="true">
+
+                <ImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:src="@drawable/ic_calendar"
+                    android:contentDescription="calendar"
+                    app:tint="@color/md_theme_primary"/>
+
+                <TextView
+                    android:id="@+id/tv_date_label"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:text="Tap to select booking date"
+                    android:textSize="13sp"
+                    android:textColor="@color/md_theme_primary"/>
+            </LinearLayout>
+
         </LinearLayout>
-
-        <TextView
-            android:id="@+id/tv_cart_provider"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:textSize="12sp"
-            android:textColor="@color/md_theme_onSurfaceVariant"
-            android:layout_marginTop="4dp"/>
-
-        <TextView
-            android:id="@+id/tv_cart_price"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:textSize="14sp"
-            android:textStyle="bold"
-            android:textColor="@color/md_theme_primary"
-            android:layout_marginTop="6dp"/>
-
-        <!-- Date picker row -->
-        <TextView
-            android:id="@+id/tv_cart_date"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:textSize="13sp"
-            android:textColor="@color/md_theme_primary"
-            android:layout_marginTop="12dp"
-            android:background="?attr/selectableItemBackground"
-            android:padding="10dp"
-            android:text="Tap to select date"
-            android:drawableStart="@drawable/ic_category"
-            android:drawablePadding="10dp"/>
-
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

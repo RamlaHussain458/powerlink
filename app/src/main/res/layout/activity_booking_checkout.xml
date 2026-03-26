@@ -11,15 +11,18 @@
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:fitsSystemWindows="true">
+        android:fitsSystemWindows="true"
+        android:backgroundTint="@color/md_theme_primary"
+        >
 
         <androidx.appcompat.widget.Toolbar
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
             app:title="Checkout"
-            app:titleTextColor="@android:color/white"
-            android:background="@color/md_theme_primary" />
+            app:titleTextColor="@color/md_theme_onPrimary"
+            app:navigationIcon="@drawable/ic_arrow_back"
+            app:navigationIconTint="@color/md_theme_onPrimary" />
     </com.google.android.material.appbar.AppBarLayout>
 
     <androidx.core.widget.NestedScrollView
@@ -36,12 +39,15 @@
             android:paddingBottom="32dp">
 
             <!-- Booking Summary Card -->
-            <androidx.cardview.widget.CardView
+            <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="16dp"
-                app:cardCornerRadius="10dp"
-                app:cardElevation="4dp">
+                app:cardBackgroundColor="@color/md_theme_surfaceContainerHigh"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/md_theme_outlineVariant"
+                app:strokeWidth="1dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -69,7 +75,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:textSize="14sp"
-                        android:textColor="#666666"
+                        android:textColor="@color/md_theme_onSurfaceVariant"
                         android:layout_marginTop="4dp"
                         android:text="Date: --" />
 
@@ -83,15 +89,18 @@
                         android:layout_marginTop="8dp"
                         android:text="Total: LKR 0.00" />
                 </LinearLayout>
-            </androidx.cardview.widget.CardView>
+            </com.google.android.material.card.MaterialCardView>
 
             <!-- ===== SHIPPING DETAILS SECTION ===== -->
-            <androidx.cardview.widget.CardView
+            <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="16dp"
-                app:cardCornerRadius="10dp"
-                app:cardElevation="4dp">
+                app:cardBackgroundColor="@color/md_theme_surfaceContainerHigh"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/md_theme_outlineVariant"
+                app:strokeWidth="1dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -137,7 +146,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginBottom="8dp"
                             android:hint="Full Name *"
-                            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox">
+                            style="@style/Widget.Material3.TextInputLayout.OutlinedBox">
                             <com.google.android.material.textfield.TextInputEditText
                                 android:id="@+id/et_shipping_name"
                                 android:layout_width="match_parent"
@@ -151,7 +160,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginBottom="8dp"
                             android:hint="Email *"
-                            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox">
+                            style="@style/Widget.Material3.TextInputLayout.OutlinedBox">
                             <com.google.android.material.textfield.TextInputEditText
                                 android:id="@+id/et_shipping_email"
                                 android:layout_width="match_parent"
@@ -165,7 +174,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginBottom="8dp"
                             android:hint="Contact Number *"
-                            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox">
+                            style="@style/Widget.Material3.TextInputLayout.OutlinedBox">
                             <com.google.android.material.textfield.TextInputEditText
                                 android:id="@+id/et_shipping_contact"
                                 android:layout_width="match_parent"
@@ -179,7 +188,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginBottom="8dp"
                             android:hint="Address Line 1 *"
-                            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox">
+                            style="@style/Widget.Material3.TextInputLayout.OutlinedBox">
                             <com.google.android.material.textfield.TextInputEditText
                                 android:id="@+id/et_shipping_address1"
                                 android:layout_width="match_parent"
@@ -193,7 +202,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginBottom="8dp"
                             android:hint="Address Line 2"
-                            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox">
+                            style="@style/Widget.Material3.TextInputLayout.OutlinedBox">
                             <com.google.android.material.textfield.TextInputEditText
                                 android:id="@+id/et_shipping_address2"
                                 android:layout_width="match_parent"
@@ -214,7 +223,7 @@
                                 android:layout_weight="1"
                                 android:layout_marginEnd="4dp"
                                 android:hint="City *"
-                                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox">
+                                style="@style/Widget.Material3.TextInputLayout.OutlinedBox">
                                 <com.google.android.material.textfield.TextInputEditText
                                     android:id="@+id/et_shipping_city"
                                     android:layout_width="match_parent"
@@ -229,7 +238,7 @@
                                 android:layout_weight="1"
                                 android:layout_marginStart="4dp"
                                 android:hint="Postcode"
-                                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox">
+                                style="@style/Widget.Material3.TextInputLayout.OutlinedBox">
                                 <com.google.android.material.textfield.TextInputEditText
                                     android:id="@+id/et_shipping_postcode"
                                     android:layout_width="match_parent"
@@ -248,10 +257,10 @@
                             android:checked="true" />
                     </LinearLayout>
                 </LinearLayout>
-            </androidx.cardview.widget.CardView>
+            </com.google.android.material.card.MaterialCardView>
 
             <!-- ===== BILLING DETAILS SECTION ===== -->
-            <androidx.cardview.widget.CardView
+            <com.google.android.material.card.MaterialCardView
                 android:id="@+id/layout_billing"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -304,7 +313,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginBottom="8dp"
                             android:hint="Full Name"
-                            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox">
+                            style="@style/Widget.Material3.TextInputLayout.OutlinedBox">
                             <com.google.android.material.textfield.TextInputEditText
                                 android:id="@+id/et_billing_name"
                                 android:layout_width="match_parent"
@@ -318,7 +327,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginBottom="8dp"
                             android:hint="Email"
-                            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox">
+                            style="@style/Widget.Material3.TextInputLayout.OutlinedBox">
                             <com.google.android.material.textfield.TextInputEditText
                                 android:id="@+id/et_billing_email"
                                 android:layout_width="match_parent"
@@ -332,7 +341,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginBottom="8dp"
                             android:hint="Contact Number"
-                            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox">
+                            style="@style/Widget.Material3.TextInputLayout.OutlinedBox">
                             <com.google.android.material.textfield.TextInputEditText
                                 android:id="@+id/et_billing_contact"
                                 android:layout_width="match_parent"
@@ -346,7 +355,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginBottom="8dp"
                             android:hint="Address Line 1"
-                            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox">
+                            style="@style/Widget.Material3.TextInputLayout.OutlinedBox">
                             <com.google.android.material.textfield.TextInputEditText
                                 android:id="@+id/et_billing_address1"
                                 android:layout_width="match_parent"
@@ -360,7 +369,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginBottom="8dp"
                             android:hint="Address Line 2"
-                            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox">
+                            style="@style/Widget.Material3.TextInputLayout.OutlinedBox">
                             <com.google.android.material.textfield.TextInputEditText
                                 android:id="@+id/et_billing_address2"
                                 android:layout_width="match_parent"
@@ -381,7 +390,7 @@
                                 android:layout_weight="1"
                                 android:layout_marginEnd="4dp"
                                 android:hint="City"
-                                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox">
+                                style="@style/Widget.Material3.TextInputLayout.OutlinedBox">
                                 <com.google.android.material.textfield.TextInputEditText
                                     android:id="@+id/et_billing_city"
                                     android:layout_width="match_parent"
@@ -396,7 +405,7 @@
                                 android:layout_weight="1"
                                 android:layout_marginStart="4dp"
                                 android:hint="Postal Code"
-                                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox">
+                                style="@style/Widget.Material3.TextInputLayout.OutlinedBox">
                                 <com.google.android.material.textfield.TextInputEditText
                                     android:id="@+id/et_billing_postcode"
                                     android:layout_width="match_parent"
@@ -407,18 +416,18 @@
                         </LinearLayout>
                     </LinearLayout>
                 </LinearLayout>
-            </androidx.cardview.widget.CardView>
+            </com.google.android.material.card.MaterialCardView>
 
             <!-- Pay Now button — bottom margin gives clearance from nav bar;
                  BookingCheckoutActivity applies WindowInsets at runtime for exact height -->
-            <Button
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_pay_now"
                 android:layout_width="match_parent"
                 android:layout_height="56dp"
                 android:text="Pay Now"
                 android:textSize="16sp"
-                android:backgroundTint="@color/md_theme_primary"
-                android:layout_marginBottom="24dp" />
+                android:layout_marginBottom="24dp"
+                app:cornerRadius="14dp" />
 
             <ProgressBar
                 android:id="@+id/progress_bar"

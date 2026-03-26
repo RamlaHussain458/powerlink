@@ -52,14 +52,13 @@ public class BookingCheckoutActivity extends AppCompatActivity {
 
     // Intent extras keys
     public static final String EXTRA_EQUIPMENT_NAME = "equipment_name";
-    public static final String EXTRA_PRICE_PER_DAY  = "price_per_day";
-    public static final String EXTRA_BOOKING_DATE   = "booking_date";
-    public static final String EXTRA_USER_EMAIL     = "user_email";
+    public static final String EXTRA_PRICE_PER_DAY = "price_per_day";
+    public static final String EXTRA_BOOKING_DATE = "booking_date";
+    public static final String EXTRA_USER_EMAIL = "user_email";
 
     // PayHere sandbox credentials — replace with your real merchant credentials
-    private static final String PAYHERE_MERCHANT_ID     = "1227014";
-    private static final String PAYHERE_MERCHANT_SECRET =
-            "MjUwMTUxNzQzNjM0MjY5ODcwNTUxMjEwOTI2Mjc4Mjc5Nzc4OTg5NQ==";
+    private static final String PAYHERE_MERCHANT_ID = "1227014";
+    private static final String PAYHERE_MERCHANT_SECRET = "MjUwMTUxNzQzNjM0MjY5ODcwNTUxMjEwOTI2Mjc4Mjc5Nzc4OTg5NQ==";
 
     private ActivityBookingCheckoutBinding binding;
     private FirebaseFirestore db;
