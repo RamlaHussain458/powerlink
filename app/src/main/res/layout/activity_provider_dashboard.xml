@@ -5,6 +5,7 @@
     android:id="@+id/drawer_layout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:fitsSystemWindows="true"
     android:background="@color/md_theme_background">
 
     <androidx.coordinatorlayout.widget.CoordinatorLayout
@@ -14,6 +15,7 @@
         <com.google.android.material.appbar.AppBarLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:fitsSystemWindows="true"
             android:backgroundTint="@color/md_theme_surfaceContainerHigh">
 
             <androidx.appcompat.widget.Toolbar
@@ -249,6 +251,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_gravity="bottom"
+            android:fitsSystemWindows="true"
             android:background="@color/md_theme_surfaceContainerHigh"
             app:menu="@menu/menu_provider_bottom_nav"
             app:itemIconTint="@color/md_theme_onSurfaceVariant"
@@ -262,6 +265,7 @@
         android:layout_width="280dp"
         android:layout_height="match_parent"
         android:layout_gravity="start"
+        android:fitsSystemWindows="true"
         android:background="@color/md_theme_surfaceContainerLow"
         app:headerLayout="@layout/nav_header_provider"
         app:menu="@menu/menu_provider_drawer"/>

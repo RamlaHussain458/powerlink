@@ -4,15 +4,17 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:padding="20dp"
+    android:paddingStart="20dp"
     android:paddingTop="40dp"
+    android:paddingEnd="20dp"
     android:paddingBottom="20dp"
     android:background="@color/md_theme_primaryContainer">
 
     <de.hdodenhof.circleimageview.CircleImageView
         android:id="@+id/iv_drawer_profile"
-        android:layout_width="64dp"
-        android:layout_height="64dp"
+        android:layout_width="72dp"
+        android:layout_height="72dp"
+        android:layout_marginTop="16dp"
         android:src="@drawable/ic_account_circle"/>
 
     <TextView

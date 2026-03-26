@@ -71,27 +71,33 @@
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:gravity="center">
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
 
+            <!-- Toggle availability: eye / eye-off icon -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_toggle"
-                style="@style/Widget.Material3.Button.TextButton"
-                android:layout_width="wrap_content"
-                android:layout_height="36dp"
-                android:text="Toggle"
-                android:textSize="11sp"
-                app:cornerRadius="8dp"/>
+                style="@style/Widget.Material3.Button.IconButton"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:contentDescription="Toggle availability"
+                app:icon="@drawable/ic_visibility"
+                app:iconSize="22dp"
+                app:iconTint="@color/md_theme_primary"
+                app:cornerRadius="20dp"/>
 
+            <!-- Delete: trash icon -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_delete"
-                style="@style/Widget.Material3.Button.TextButton"
-                android:layout_width="wrap_content"
-                android:layout_height="36dp"
-                android:text="Delete"
-                android:textSize="11sp"
-                android:textColor="@color/md_theme_error"
-                app:cornerRadius="8dp"/>
+                style="@style/Widget.Material3.Button.IconButton"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_marginStart="4dp"
+                android:contentDescription="Delete equipment"
+                app:icon="@drawable/ic_delete"
+                app:iconSize="22dp"
+                app:iconTint="@color/md_theme_error"
+                app:cornerRadius="20dp"/>
         </LinearLayout>
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

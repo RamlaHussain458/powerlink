@@ -1,5 +1,6 @@
 package lk.ramla.powerlink.ui.user;
 
+import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
@@ -9,6 +10,9 @@ import android.widget.Toast;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 import com.google.firebase.Timestamp;
 import com.google.firebase.auth.FirebaseAuth;
@@ -36,10 +40,15 @@ import lk.ramla.powerlink.utils.Constants;
  * Flow:
  *   1. User fills shipping details (+ optional billing)
  *   2. Tap "Pay Now" → PayHere sandbox
- *   3. On success → save BookingDetails to Firestore → finish with RESULT_OK
+ *   3. On success → save BookingDetails to Firestore with status CONFIRMED → finish with RESULT_OK
  *   4. On cancel / failure → show error, stay on screen
+ *
+ * FIX 1: Status is now set to BOOKING_CONFIRMED (not BOOKING_PENDING) immediately
+ *        after a successful payment. Payment is proof of intent — no provider
+ *        approval step is needed.
  */
 public class BookingCheckoutActivity extends AppCompatActivity {
+    private String currentOrderId;
 
     // Intent extras keys
     public static final String EXTRA_EQUIPMENT_NAME = "equipment_name";
@@ -50,7 +59,7 @@ public class BookingCheckoutActivity extends AppCompatActivity {
     // PayHere sandbox credentials — replace with your real merchant credentials
     private static final String PAYHERE_MERCHANT_ID     = "***REMOVED***";
     private static final String PAYHERE_MERCHANT_SECRET =
-            "ODMyMTM0MDg1OTIyODQyNjI3Mjk3ODk0Mzg3MTM4NzcxODAxNjI=";
+            "***REMOVED***";
 
     private ActivityBookingCheckoutBinding binding;
     private FirebaseFirestore db;
@@ -64,11 +73,25 @@ public class BookingCheckoutActivity extends AppCompatActivity {
     private double pricePerDay;
     private double totalAmount;
 
+    @SuppressLint("SetTextI18n")
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // Draw edge-to-edge so status bar and nav bar are handled via insets
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+
         binding = ActivityBookingCheckoutBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+
+        // Apply nav bar inset to Pay Now button so it never hides behind gesture bar
+        ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (v, insets) -> {
+            int navBarHeight = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom;
+            android.view.ViewGroup.MarginLayoutParams lp =
+                    (android.view.ViewGroup.MarginLayoutParams) binding.btnPayNow.getLayoutParams();
+            lp.bottomMargin = navBarHeight + (int)(8 * getResources().getDisplayMetrics().density);
+            binding.btnPayNow.setLayoutParams(lp);
+            return insets;
+        });
 
         db   = FirebaseFirestore.getInstance();
         auth = FirebaseAuth.getInstance();
@@ -156,7 +179,7 @@ public class BookingCheckoutActivity extends AppCompatActivity {
     // -------------------------------------------------------------------------
 
     private void launchPayHere() {
-        String orderId = "PL-" + System.currentTimeMillis();
+        currentOrderId = "PL-" + System.currentTimeMillis();
 
         InitRequest req = new InitRequest();
         req.setSandBox(true);                          // ← set false for production
@@ -164,7 +187,7 @@ public class BookingCheckoutActivity extends AppCompatActivity {
         req.setMerchantSecret(PAYHERE_MERCHANT_SECRET);
         req.setCurrency("LKR");
         req.setAmount(totalAmount);
-        req.setOrderId(orderId);
+        req.setOrderId(currentOrderId);
         req.setItemsDescription("Booking: " + equipmentName);
 
         // Pre-fill customer from shipping form
@@ -228,10 +251,15 @@ public class BookingCheckoutActivity extends AppCompatActivity {
         details.setUserEmail(userEmail);
         details.setPricePerDay(pricePerDay);
         details.setBookingDate(bookingDate);
-        details.setStatus(Constants.BOOKING_PENDING);   // provider must confirm
+
+        // FIX 1: Payment is already complete — mark as CONFIRMED immediately.
+        // There is no manual provider approval step. The provider's active
+        // bookings count and real-time listener will pick this up instantly.
+        details.setStatus(Constants.BOOKING_CONFIRMED);
+
         details.setCreatedAt(Timestamp.now());
         details.setPaymentStatus("PAID");
-        details.setPaymentOrderId(payResponse != null ? payResponse.getPayhereOrderId() : "");
+        details.setPaymentOrderId(currentOrderId != null ? currentOrderId : "");
         details.setTotalAmount(totalAmount);
 
         // Shipping address
@@ -267,7 +295,7 @@ public class BookingCheckoutActivity extends AppCompatActivity {
                 .addOnSuccessListener(unused -> {
                     binding.progressBar.setVisibility(View.GONE);
                     Toast.makeText(this,
-                            "Booking confirmed! Waiting for provider approval.",
+                            "Booking confirmed! The provider will deliver your equipment.",
                             Toast.LENGTH_LONG).show();
                     setResult(Activity.RESULT_OK);
                     finish();

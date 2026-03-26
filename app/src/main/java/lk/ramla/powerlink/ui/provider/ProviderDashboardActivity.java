@@ -1,16 +1,24 @@
 package lk.ramla.powerlink.ui.provider;
 
+import android.Manifest;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.MenuItem;
 import android.view.View;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.ActionBarDrawerToggle;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.core.view.GravityCompat;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentTransaction;
 import androidx.lifecycle.ViewModelProvider;
@@ -38,7 +46,12 @@ public class ProviderDashboardActivity extends AppCompatActivity
     private EquipmentProviderAdapter equipmentAdapter;
     private String providerId;
 
-    // Fix #2: retain fragment instances — never replace, only show/hide
+    private final ActivityResultLauncher<String> notifPermissionLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
+                // Permission granted = notifications will work; denied = silent degradation
+            });
+
+    // Retain fragment instances — never replace, only show/hide
     private ProviderBookingsFragment bookingsFragment;
     private ProviderProfileFragment profileFragment;
     private boolean suppressBottomNav = false;
@@ -49,12 +62,17 @@ public class ProviderDashboardActivity extends AppCompatActivity
         binding = ActivityProviderDashboardBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        authViewModel = new ViewModelProvider(this).get(AuthViewModel.class);
-        equipmentViewModel = new ViewModelProvider(this).get(EquipmentViewModel.class);
-        bookingViewModel = new ViewModelProvider(this).get(BookingViewModel.class);
+        // Handle edge-to-edge insets (required for targetSdk 35+)
+        ViewCompat.setOnApplyWindowInsetsListener(binding.bottomNav, (v, insets) -> {
+            int bottomInset = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom;
+            v.setPadding(v.getPaddingLeft(), v.getPaddingTop(), v.getPaddingRight(), bottomInset);
+            return insets;
+        });
 
-        // Fix #6: null-guard getCurrentUser() before calling getUid()
-        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+        authViewModel      = new ViewModelProvider(this).get(AuthViewModel.class);
+        equipmentViewModel = new ViewModelProvider(this).get(EquipmentViewModel.class);
+        bookingViewModel   = new ViewModelProvider(this).get(BookingViewModel.class);
+
         if (authViewModel.getCurrentUser() == null) {
             startActivity(new Intent(this, LoginActivity.class));
             finish();
@@ -74,6 +92,17 @@ public class ProviderDashboardActivity extends AppCompatActivity
 
         binding.btnGoAddEquipment.setOnClickListener(v ->
                 startActivity(new Intent(this, AddEquipmentActivity.class)));
+
+        requestNotificationPermissionIfNeeded();
+    }
+
+    private void requestNotificationPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                    != PackageManager.PERMISSION_GRANTED) {
+                notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
+            }
+        }
     }
 
     private void setupToolbar() {
@@ -93,10 +122,10 @@ public class ProviderDashboardActivity extends AppCompatActivity
         binding.bottomNav.setOnItemSelectedListener(item -> {
             if (suppressBottomNav) return true;
             int id = item.getItemId();
-            if (id == R.id.nav_home) { showHome(); return true; }
+            if (id == R.id.nav_home)      { showHome();      return true; }
             else if (id == R.id.nav_equipment) { showEquipment(); return true; }
-            else if (id == R.id.nav_bookings) { showBookings(); return true; }
-            else if (id == R.id.nav_profile) { showProfile(); return true; }
+            else if (id == R.id.nav_bookings)  { showBookings();  return true; }
+            else if (id == R.id.nav_profile)   { showProfile();   return true; }
             return false;
         });
     }
@@ -105,18 +134,15 @@ public class ProviderDashboardActivity extends AppCompatActivity
         equipmentAdapter = new EquipmentProviderAdapter(
                 equipment -> {
                     boolean newStatus = !equipment.isAvailable();
-                    // Fix #3: reload only after the Firestore write succeeds, not immediately
                     equipmentViewModel.toggleAvailability(providerId, equipment.getEquipmentId(), newStatus);
                 },
                 equipment -> new androidx.appcompat.app.AlertDialog.Builder(this)
                         .setTitle("Delete Equipment")
-                        .setMessage("Delete " + equipment.getName() + "?")
-                        .setPositiveButton("Delete", (d, w) -> {
-                            // Fix #10: optimistic UI — remove from adapter immediately
-                            equipmentAdapter.removeItem(equipment);
-                            // Fix #3: Firestore delete; reload triggered in observer on success
-                            equipmentViewModel.deleteEquipment(providerId, equipment.getEquipmentId());
-                        })
+                        .setMessage("Delete " + equipment.getName() + "?\n\n" +
+                                "If this equipment has an active booking, it will be " +
+                                "marked unavailable instead and you can delete it once done.")
+                        .setPositiveButton("Delete", (d, w) ->
+                                equipmentViewModel.deleteEquipment(providerId, equipment.getEquipmentId()))
                         .setNegativeButton("Cancel", null)
                         .show()
         );
@@ -133,30 +159,29 @@ public class ProviderDashboardActivity extends AppCompatActivity
             }
         });
 
-        // Fix #3: reload equipment after toggle succeeds
         equipmentViewModel.updateResult.observe(this, resource -> {
-            if (resource.isSuccess()) {
-                equipmentViewModel.loadProviderEquipment(providerId);
-            } else if (resource.isError()) {
+            if (resource.isError()) {
                 Toast.makeText(this, "Update failed: " + resource.message, Toast.LENGTH_SHORT).show();
-                // Reload to revert optimistic change
-                equipmentViewModel.loadProviderEquipment(providerId);
             }
         });
 
-        // Fix #3: reload equipment after delete succeeds (optimistic revert on failure)
+        // FIX 3: Delete result — if equipment had active bookings, the repo marks it
+        // unavailable and returns an error with an explanatory message. Show it as a
+        // long toast so the provider understands what happened.
         equipmentViewModel.deleteResult.observe(this, resource -> {
             if (resource.isError()) {
-                Toast.makeText(this, "Delete failed: " + resource.message, Toast.LENGTH_SHORT).show();
-                // Revert optimistic removal
-                equipmentViewModel.loadProviderEquipment(providerId);
+                Toast.makeText(this, resource.message, Toast.LENGTH_LONG).show();
             }
         });
 
+        // FIX 2: Active bookings count is derived from the same real-time listener that
+        // feeds the Bookings tab. After Fix 1 sets status = "confirmed" on payment,
+        // this count will immediately reflect new bookings without any re-login.
         bookingViewModel.providerBookings.observe(this, resource -> {
             if (resource.isSuccess() && resource.data != null) {
                 long active = resource.data.stream()
-                        .filter(b -> "confirmed".equals(b.getStatus())).count();
+                        .filter(b -> "confirmed".equals(b.getStatus()))
+                        .count();
                 binding.tvActiveBookings.setText(String.valueOf(active));
             }
         });
@@ -181,6 +206,9 @@ public class ProviderDashboardActivity extends AppCompatActivity
     }
 
     private void loadDashboardStats() {
+        // Both equipment list and booking count come from real-time listeners.
+        // The booking observer in setupObservers() computes the active count
+        // from providerBookings, so no separate one-shot stat query is needed.
         equipmentViewModel.loadProviderEquipment(providerId);
         bookingViewModel.loadProviderBookings(providerId);
     }
@@ -200,7 +228,6 @@ public class ProviderDashboardActivity extends AppCompatActivity
         equipmentViewModel.loadProviderEquipment(providerId);
     }
 
-    // Fix #2: show/hide retained fragment instances instead of replacing on every tap
     private void showBookings() {
         binding.layoutDashboard.setVisibility(View.GONE);
         binding.layoutEquipment.setVisibility(View.GONE);
@@ -216,23 +243,18 @@ public class ProviderDashboardActivity extends AppCompatActivity
     }
 
     private ProviderBookingsFragment getOrCreateBookingsFragment() {
-        if (bookingsFragment == null) {
-            bookingsFragment = new ProviderBookingsFragment();
-        }
+        if (bookingsFragment == null) bookingsFragment = new ProviderBookingsFragment();
         return bookingsFragment;
     }
 
     private ProviderProfileFragment getOrCreateProfileFragment() {
-        if (profileFragment == null) {
-            profileFragment = new ProviderProfileFragment();
-        }
+        if (profileFragment == null) profileFragment = new ProviderProfileFragment();
         return profileFragment;
     }
 
     /** Show the target fragment, hiding all others. Adds if not yet in the back stack. */
     private void showFragment(Fragment target, String tag) {
         FragmentTransaction ft = getSupportFragmentManager().beginTransaction();
-        // Hide all managed fragments
         for (Fragment f : getSupportFragmentManager().getFragments()) {
             ft.hide(f);
         }
@@ -248,21 +270,11 @@ public class ProviderDashboardActivity extends AppCompatActivity
     public boolean onNavigationItemSelected(@NonNull MenuItem item) {
         int id = item.getItemId();
         suppressBottomNav = true;
-        if (id == R.id.drawer_home) {
-            showHome();
-            binding.bottomNav.setSelectedItemId(R.id.nav_home);
-        } else if (id == R.id.drawer_equipment) {
-            showEquipment();
-            binding.bottomNav.setSelectedItemId(R.id.nav_equipment);
-        } else if (id == R.id.drawer_bookings) {
-            showBookings();
-            binding.bottomNav.setSelectedItemId(R.id.nav_bookings);
-        } else if (id == R.id.drawer_profile) {
-            showProfile();
-            binding.bottomNav.setSelectedItemId(R.id.nav_profile);
-        } else if (id == R.id.drawer_logout) {
-            logout();
-        }
+        if (id == R.id.drawer_home)           { showHome();      binding.bottomNav.setSelectedItemId(R.id.nav_home); }
+        else if (id == R.id.drawer_equipment) { showEquipment(); binding.bottomNav.setSelectedItemId(R.id.nav_equipment); }
+        else if (id == R.id.drawer_bookings)  { showBookings();  binding.bottomNav.setSelectedItemId(R.id.nav_bookings); }
+        else if (id == R.id.drawer_profile)   { showProfile();   binding.bottomNav.setSelectedItemId(R.id.nav_profile); }
+        else if (id == R.id.drawer_logout)    { logout(); }
         suppressBottomNav = false;
         binding.drawerLayout.closeDrawer(GravityCompat.START);
         return true;
@@ -281,4 +293,3 @@ public class ProviderDashboardActivity extends AppCompatActivity
         else super.onBackPressed();
     }
 }
-

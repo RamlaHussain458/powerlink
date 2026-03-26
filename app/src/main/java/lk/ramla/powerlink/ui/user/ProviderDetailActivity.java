@@ -1,11 +1,14 @@
 package lk.ramla.powerlink.ui.user;
 
+import android.app.Activity;
 import android.app.DatePickerDialog;
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Toast;
 
-import androidx.appcompat.app.AlertDialog;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -14,26 +17,47 @@ import com.bumptech.glide.Glide;
 import lk.ramla.powerlink.R;
 import lk.ramla.powerlink.adapter.EquipmentUserAdapter;
 import lk.ramla.powerlink.databinding.ActivityProviderDetailBinding;
-import lk.ramla.powerlink.model.Booking;
+import lk.ramla.powerlink.model.CartItem;
 import lk.ramla.powerlink.model.Equipment;
+import lk.ramla.powerlink.model.Provider;
+import lk.ramla.powerlink.utils.CartManager;
 import lk.ramla.powerlink.utils.Constants;
 import lk.ramla.powerlink.viewmodel.AuthViewModel;
-import lk.ramla.powerlink.viewmodel.BookingViewModel;
 import lk.ramla.powerlink.viewmodel.EquipmentViewModel;
 import lk.ramla.powerlink.viewmodel.ProviderViewModel;
 
 import java.util.Calendar;
 import java.util.Locale;
 
+/**
+ * ProviderDetailActivity
+ *
+ * Shows a provider's profile and equipment list.
+ * Each equipment row has two actions:
+ *   • "Book Now" — date picker → BookingCheckoutActivity
+ *   • "Add to Cart" — adds equipment to CartManager (singleton); shows snackbar
+ *
+ * Cart icon in the toolbar opens CartActivity directly from this screen.
+ */
 public class ProviderDetailActivity extends AppCompatActivity {
 
     private ActivityProviderDetailBinding binding;
-    private ProviderViewModel providerViewModel;
+    private ProviderViewModel  providerViewModel;
     private EquipmentViewModel equipmentViewModel;
-    private BookingViewModel bookingViewModel;
-    private AuthViewModel authViewModel;
+    private AuthViewModel      authViewModel;
     private EquipmentUserAdapter equipmentAdapter;
-    private String providerId;
+    private String  providerId;
+    private String  providerName = "";   // filled when provider details arrive
+
+    // Result launcher — react to checkout completion
+    private final ActivityResultLauncher<Intent> checkoutLauncher =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == Activity.RESULT_OK) {
+                    Toast.makeText(this,
+                            "Booking placed! The provider will confirm shortly.",
+                            Toast.LENGTH_LONG).show();
+                }
+            });
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -41,39 +65,92 @@ public class ProviderDetailActivity extends AppCompatActivity {
         binding = ActivityProviderDetailBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        providerId = getIntent().getStringExtra("provider_id");
+        providerId = getIntent().getStringExtra(Constants.EXTRA_PROVIDER_ID);
+        if (providerId == null) providerId = getIntent().getStringExtra("provider_id");
 
-        providerViewModel = new ViewModelProvider(this).get(ProviderViewModel.class);
+        providerViewModel  = new ViewModelProvider(this).get(ProviderViewModel.class);
         equipmentViewModel = new ViewModelProvider(this).get(EquipmentViewModel.class);
-        bookingViewModel = new ViewModelProvider(this).get(BookingViewModel.class);
-        authViewModel = new ViewModelProvider(this).get(AuthViewModel.class);
+        authViewModel      = new ViewModelProvider(this).get(AuthViewModel.class);
 
         setSupportActionBar(binding.toolbar);
         if (getSupportActionBar() != null) getSupportActionBar().setDisplayHomeAsUpEnabled(true);
 
+        // Cart icon in toolbar → open CartActivity
+        binding.fabCart.setOnClickListener(v ->
+                startActivity(new Intent(this, CartActivity.class)));
+
         setupEquipmentRecyclerView();
         loadProviderDetails();
         loadEquipment();
-        observeBookingResult();
     }
 
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // Update toolbar cart badge whenever we return from CartActivity
+        updateFabCartBadge();
+    }
+
+    // =========================================================================
+    // RecyclerView
+    // =========================================================================
+
     private void setupEquipmentRecyclerView() {
-        equipmentAdapter = new EquipmentUserAdapter(this::showBookingDialog);
+        equipmentAdapter = new EquipmentUserAdapter(this::showDatePicker, this::handleAddToCart);
         binding.rvEquipment.setLayoutManager(new LinearLayoutManager(this));
         binding.rvEquipment.setAdapter(equipmentAdapter);
     }
+
+    // =========================================================================
+    // Cart
+    // =========================================================================
+
+    private void handleAddToCart(Equipment equipment) {
+        CartItem item = new CartItem(equipment, providerId, providerName);
+        boolean added = CartManager.getInstance().addItem(item);
+        if (added) {
+            Toast.makeText(this,
+                    "\"" + equipment.getName() + "\" added to cart!",
+                    Toast.LENGTH_SHORT).show();
+        } else {
+            Toast.makeText(this,
+                    "\"" + equipment.getName() + "\" is already in your cart.",
+                    Toast.LENGTH_SHORT).show();
+        }
+        updateFabCartBadge();
+    }
+
+    /** Shows item count on the floating cart button. */
+    private void updateFabCartBadge() {
+        int count = CartManager.getInstance().getItemCount();
+        if (count > 0) {
+            binding.tvFabCartCount.setVisibility(View.VISIBLE);
+            binding.tvFabCartCount.setText(count > 99 ? "99+" : String.valueOf(count));
+        } else {
+            binding.tvFabCartCount.setVisibility(View.GONE);
+        }
+    }
+
+    // =========================================================================
+    // Data loading
+    // =========================================================================
 
     private void loadProviderDetails() {
         providerViewModel.loadProviderById(providerId);
         providerViewModel.providerDetail.observe(this, resource -> {
             if (resource.isSuccess() && resource.data != null) {
-                binding.tvProviderName.setText(resource.data.getBusinessName());
-                binding.tvProviderLocation.setText(resource.data.getLocation());
-                binding.ratingBar.setRating(resource.data.getRating());
-                binding.tvRating.setText(String.format(Locale.getDefault(), "%.1f", resource.data.getRating()));
-                if (resource.data.getProfileImageUrl() != null && !resource.data.getProfileImageUrl().isEmpty()) {
-                    Glide.with(this).load(resource.data.getProfileImageUrl())
-                            .placeholder(R.drawable.ic_person).into(binding.ivProviderImage);
+                Provider p = resource.data;
+                providerName = p.getBusinessName();
+                binding.tvProviderName.setText(providerName);
+                binding.tvProviderLocation.setText(p.getLocation());
+                binding.ratingBar.setRating(p.getRating());
+                binding.tvRating.setText(
+                        String.format(Locale.getDefault(), "%.1f", p.getRating()));
+                if (p.getProfileImageUrl() != null && !p.getProfileImageUrl().isEmpty()) {
+                    Glide.with(this)
+                            .load(p.getProfileImageUrl())
+                            .placeholder(R.drawable.ic_person)
+                            .into(binding.ivProviderImage);
                 }
             }
         });
@@ -89,45 +166,40 @@ public class ProviderDetailActivity extends AppCompatActivity {
         });
     }
 
-    private void showBookingDialog(Equipment equipment) {
-        Calendar calendar = Calendar.getInstance();
+    // =========================================================================
+    // Book Now flow
+    // =========================================================================
+
+    /** Step 1 — pick a date, then go to checkout */
+    private void showDatePicker(Equipment equipment) {
+        Calendar cal = Calendar.getInstance();
         DatePickerDialog dialog = new DatePickerDialog(this,
                 (view, year, month, day) -> {
-                    String date = day + "/" + (month + 1) + "/" + year;
-                    confirmBooking(equipment, date);
+                    String date = String.format(Locale.getDefault(), "%04d-%02d-%02d",
+                            year, month + 1, day);
+                    openCheckout(equipment, date);
                 },
-                calendar.get(Calendar.YEAR),
-                calendar.get(Calendar.MONTH),
-                calendar.get(Calendar.DAY_OF_MONTH));
+                cal.get(Calendar.YEAR),
+                cal.get(Calendar.MONTH),
+                cal.get(Calendar.DAY_OF_MONTH));
+        // Only allow future dates
         dialog.getDatePicker().setMinDate(System.currentTimeMillis());
-        dialog.setTitle("Select Booking Date");
         dialog.show();
     }
 
-    private void confirmBooking(Equipment equipment, String date) {
-        new AlertDialog.Builder(this)
-                .setTitle("Confirm Booking")
-                .setMessage("Book " + equipment.getName() + " on " + date + "?\nPrice: $" + equipment.getPricePerDay() + "/day")
-                .setPositiveButton("Confirm", (d, w) -> {
-                    String userId = authViewModel.getCurrentUser().getUid();
-                    String userEmail = authViewModel.getCurrentUser().getEmail();
-                    Booking booking = new Booking(null, userId, providerId, equipment.getEquipmentId(),
-                            equipment.getName(), "", userEmail, equipment.getPricePerDay(),
-                            date, Constants.BOOKING_PENDING);
-                    bookingViewModel.createBooking(booking);
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
-    }
+    /** Step 2 — launch BookingCheckoutActivity */
+    private void openCheckout(Equipment equipment, String date) {
+        String userEmail = (authViewModel.getCurrentUser() != null)
+                ? authViewModel.getCurrentUser().getEmail() : "";
 
-    private void observeBookingResult() {
-        bookingViewModel.bookingResult.observe(this, resource -> {
-            if (resource.isSuccess()) {
-                Toast.makeText(this, "Booking created successfully!", Toast.LENGTH_SHORT).show();
-            } else if (resource.isError()) {
-                Toast.makeText(this, "Booking failed: " + resource.message, Toast.LENGTH_SHORT).show();
-            }
-        });
+        Intent intent = new Intent(this, BookingCheckoutActivity.class);
+        intent.putExtra(Constants.EXTRA_EQUIPMENT_ID,                  equipment.getEquipmentId());
+        intent.putExtra(BookingCheckoutActivity.EXTRA_EQUIPMENT_NAME,  equipment.getName());
+        intent.putExtra(Constants.EXTRA_PROVIDER_ID,                   providerId);
+        intent.putExtra(BookingCheckoutActivity.EXTRA_BOOKING_DATE,    date);
+        intent.putExtra(BookingCheckoutActivity.EXTRA_USER_EMAIL,      userEmail);
+        intent.putExtra(BookingCheckoutActivity.EXTRA_PRICE_PER_DAY,   equipment.getPricePerDay());
+        checkoutLauncher.launch(intent);
     }
 
     @Override

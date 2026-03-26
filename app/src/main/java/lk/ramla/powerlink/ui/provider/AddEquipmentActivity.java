@@ -9,9 +9,11 @@ import android.widget.Toast;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.view.WindowCompat;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.bumptech.glide.Glide;
+import android.widget.ArrayAdapter;
 import lk.ramla.powerlink.databinding.ActivityAddEquipmentBinding;
 import lk.ramla.powerlink.model.Equipment;
 import lk.ramla.powerlink.viewmodel.AuthViewModel;
@@ -38,6 +40,7 @@ public class AddEquipmentActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         binding = ActivityAddEquipmentBinding.inflate(getLayoutInflater());
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         setContentView(binding.getRoot());
 
         equipmentViewModel = new ViewModelProvider(this).get(EquipmentViewModel.class);
@@ -49,6 +52,7 @@ public class AddEquipmentActivity extends AppCompatActivity {
             getSupportActionBar().setTitle("Add Equipment");
         }
 
+        setupTypeDropdown();
         binding.ivEquipmentImage.setOnClickListener(v ->
                 imagePickerLauncher.launch("image/*"));
 
@@ -63,6 +67,15 @@ public class AddEquipmentActivity extends AppCompatActivity {
                 Toast.makeText(this, "Error: " + resource.message, Toast.LENGTH_LONG).show();
             }
         });
+    }
+
+    private void setupTypeDropdown() {
+        ArrayAdapter<CharSequence> adapter = ArrayAdapter.createFromResource(
+                this,
+                lk.ramla.powerlink.R.array.equipment_types,
+                android.R.layout.simple_dropdown_item_1line
+        );
+        binding.etType.setAdapter(adapter);
     }
 
     private void saveEquipment() {
