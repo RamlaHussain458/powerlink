@@ -1,7 +1,10 @@
 package lk.ramla.powerlink.adapter;
 
+import android.content.Intent;
 import android.graphics.Color;
+import android.net.Uri;
 import android.view.LayoutInflater;
+import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
@@ -9,11 +12,27 @@ import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
 
-import lk.ramla.powerlink.databinding.ItemBookingBinding;
-import lk.ramla.powerlink.model.Booking;
+import com.google.firebase.firestore.FirebaseFirestore;
 
 import java.util.Locale;
 
+import lk.ramla.powerlink.databinding.ItemBookingBinding;
+import lk.ramla.powerlink.model.Booking;
+
+/**
+ * BookingAdapter — updated for Post-Booking Call (Context 2).
+ *
+ * Active bookings (status: confirmed | delivered) show a "Call Provider"
+ * button. On tap, the adapter fetches the provider's phone number from
+ * Firestore (providers/{providerId}/phone) in real-time and dials directly.
+ *
+ * Privacy: the phone number is never stored in the Booking document itself;
+ * it is fetched fresh from the Provider document each time, ensuring that
+ * if a provider updates their number the caller always reaches the right line.
+ *
+ * Pending / cancelled / completed bookings hide the call button to keep the
+ * UI clean and avoid contacting providers for closed bookings.
+ */
 public class BookingAdapter extends ListAdapter<Booking, BookingAdapter.ViewHolder> {
 
     public BookingAdapter() {
@@ -53,12 +72,12 @@ public class BookingAdapter extends ListAdapter<Booking, BookingAdapter.ViewHold
             b.tvEquipmentName.setText(booking.getEquipmentName());
             b.tvProviderName.setText(booking.getProviderName());
             b.tvBookingDate.setText(booking.getBookingDate());
-            b.tvPrice.setText(String.format(Locale.getDefault(), "Rs. %.2f/day", booking.getPricePerDay()));
+            b.tvPrice.setText(String.format(Locale.getDefault(),
+                    "Rs. %.2f/day", booking.getPricePerDay()));
 
             String status = booking.getStatus();
             b.chipStatus.setText(status != null ? capitalize(status) : "Pending");
 
-            // Color chip by status
             switch (status != null ? status : "") {
                 case "confirmed":
                 case "delivered":
@@ -77,6 +96,41 @@ public class BookingAdapter extends ListAdapter<Booking, BookingAdapter.ViewHold
                             lk.ramla.powerlink.R.color.status_pending);
                     b.chipStatus.setTextColor(Color.BLACK);
             }
+
+            // ── "Call Provider" button — only for active bookings ────────
+            boolean isActive = "confirmed".equals(status) || "delivered".equals(status);
+            if (isActive && booking.getProviderId() != null) {
+                b.btnCallProvider.setVisibility(View.VISIBLE);
+                b.btnCallProvider.setOnClickListener(v -> fetchPhoneAndDial(booking.getProviderId(), v));
+            } else {
+                b.btnCallProvider.setVisibility(View.GONE);
+            }
+        }
+
+        /**
+         * Fetches the provider's phone from Firestore then dials.
+         * Shows a Toast if the provider has no phone on record.
+         */
+        private void fetchPhoneAndDial(String providerId, View view) {
+            FirebaseFirestore.getInstance()
+                    .collection("providers").document(providerId)
+                    .get()
+                    .addOnSuccessListener(doc -> {
+                        String phone = doc.getString("phone");
+                        if (phone != null && !phone.isEmpty()) {
+                            Intent callIntent = new Intent(Intent.ACTION_CALL,
+                                    Uri.parse("tel:" + phone));
+                            view.getContext().startActivity(callIntent);
+                        } else {
+                            android.widget.Toast.makeText(view.getContext(),
+                                    "Provider has no phone number on record",
+                                    android.widget.Toast.LENGTH_SHORT).show();
+                        }
+                    })
+                    .addOnFailureListener(e ->
+                            android.widget.Toast.makeText(view.getContext(),
+                                    "Could not load provider contact",
+                                    android.widget.Toast.LENGTH_SHORT).show());
         }
 
         private String capitalize(String s) {

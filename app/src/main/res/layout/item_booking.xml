@@ -114,5 +114,19 @@
                     android:layout_marginTop="2dp"/>
             </LinearLayout>
         </LinearLayout>
+
+        <!-- Call Provider button (post-booking coordination, Context 2) -->
+        <!-- Shown only for confirmed / delivered bookings; hidden by BookingAdapter -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_call_provider"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:layout_marginTop="10dp"
+            android:text="📞 Call Provider"
+            android:textSize="12sp"
+            app:cornerRadius="8dp"
+            android:visibility="gone"/>
+
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

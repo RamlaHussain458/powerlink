@@ -26,10 +26,12 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.bumptech.glide.Glide;
 import com.google.android.material.navigation.NavigationView;
+
 import lk.ramla.powerlink.R;
 import lk.ramla.powerlink.adapter.EquipmentProviderAdapter;
 import lk.ramla.powerlink.databinding.ActivityProviderDashboardBinding;
 import lk.ramla.powerlink.ui.auth.LoginActivity;
+import lk.ramla.powerlink.ui.settings.SettingsActivity;
 import lk.ramla.powerlink.viewmodel.AuthViewModel;
 import lk.ramla.powerlink.viewmodel.BookingViewModel;
 import lk.ramla.powerlink.viewmodel.EquipmentViewModel;
@@ -47,14 +49,25 @@ public class ProviderDashboardActivity extends AppCompatActivity
     private String providerId;
 
     private final ActivityResultLauncher<String> notifPermissionLauncher =
-            registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
-                // Permission granted = notifications will work; denied = silent degradation
-            });
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {});
 
-    // Retain fragment instances — never replace, only show/hide
     private ProviderBookingsFragment bookingsFragment;
     private ProviderProfileFragment profileFragment;
     private boolean suppressBottomNav = false;
+
+    // FIX 3: Settings result launcher — deselects Settings in drawer on return,
+    // and handles "open_profile" signal
+    private final ActivityResultLauncher<Intent> settingsLauncher =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == RESULT_OK && result.getData() != null
+                        && result.getData().getBooleanExtra("open_profile", false)) {
+                    showProfile();
+                    suppressBottomNav = true;
+                    binding.bottomNav.setSelectedItemId(R.id.nav_profile);
+                    suppressBottomNav = false;
+                }
+                deselectDrawerItems();
+            });
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -62,7 +75,6 @@ public class ProviderDashboardActivity extends AppCompatActivity
         binding = ActivityProviderDashboardBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        // Handle edge-to-edge insets (required for targetSdk 35+)
         ViewCompat.setOnApplyWindowInsetsListener(binding.bottomNav, (v, insets) -> {
             int bottomInset = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom;
             v.setPadding(v.getPaddingLeft(), v.getPaddingTop(), v.getPaddingRight(), bottomInset);
@@ -87,7 +99,6 @@ public class ProviderDashboardActivity extends AppCompatActivity
         setupObservers();
         loadProviderData();
         loadDashboardStats();
-
         showHome();
 
         binding.btnGoAddEquipment.setOnClickListener(v ->
@@ -105,9 +116,7 @@ public class ProviderDashboardActivity extends AppCompatActivity
         }
     }
 
-    private void setupToolbar() {
-        setSupportActionBar(binding.toolbar);
-    }
+    private void setupToolbar() { setSupportActionBar(binding.toolbar); }
 
     private void setupDrawer() {
         ActionBarDrawerToggle toggle = new ActionBarDrawerToggle(
@@ -122,10 +131,10 @@ public class ProviderDashboardActivity extends AppCompatActivity
         binding.bottomNav.setOnItemSelectedListener(item -> {
             if (suppressBottomNav) return true;
             int id = item.getItemId();
-            if (id == R.id.nav_home)      { showHome();      return true; }
-            else if (id == R.id.nav_equipment) { showEquipment(); return true; }
-            else if (id == R.id.nav_bookings)  { showBookings();  return true; }
-            else if (id == R.id.nav_profile)   { showProfile();   return true; }
+            if (id == R.id.nav_home)          { showHome();      return true; }
+            else if (id == R.id.nav_equipment){ showEquipment(); return true; }
+            else if (id == R.id.nav_bookings) { showBookings();  return true; }
+            else if (id == R.id.nav_profile)  { showProfile();   return true; }
             return false;
         });
     }
@@ -150,7 +159,6 @@ public class ProviderDashboardActivity extends AppCompatActivity
         binding.rvEquipment.setAdapter(equipmentAdapter);
     }
 
-    // All observers registered ONCE in onCreate to avoid duplicate observer accumulation
     private void setupObservers() {
         equipmentViewModel.equipmentList.observe(this, resource -> {
             if (resource.isSuccess() && resource.data != null) {
@@ -158,25 +166,14 @@ public class ProviderDashboardActivity extends AppCompatActivity
                 equipmentAdapter.submitList(resource.data);
             }
         });
-
         equipmentViewModel.updateResult.observe(this, resource -> {
-            if (resource.isError()) {
+            if (resource.isError())
                 Toast.makeText(this, "Update failed: " + resource.message, Toast.LENGTH_SHORT).show();
-            }
         });
-
-        // FIX 3: Delete result — if equipment had active bookings, the repo marks it
-        // unavailable and returns an error with an explanatory message. Show it as a
-        // long toast so the provider understands what happened.
         equipmentViewModel.deleteResult.observe(this, resource -> {
-            if (resource.isError()) {
+            if (resource.isError())
                 Toast.makeText(this, resource.message, Toast.LENGTH_LONG).show();
-            }
         });
-
-        // FIX 2: Active bookings count is derived from the same real-time listener that
-        // feeds the Bookings tab. After Fix 1 sets status = "confirmed" on payment,
-        // this count will immediately reflect new bookings without any re-login.
         bookingViewModel.providerBookings.observe(this, resource -> {
             if (resource.isSuccess() && resource.data != null) {
                 long active = resource.data.stream()
@@ -185,7 +182,6 @@ public class ProviderDashboardActivity extends AppCompatActivity
                 binding.tvActiveBookings.setText(String.valueOf(active));
             }
         });
-
         authViewModel.providerData.observe(this, resource -> {
             if (resource.isSuccess() && resource.data != null) {
                 binding.tvWelcome.setText("Welcome, " + resource.data.getName() + "!");
@@ -201,14 +197,8 @@ public class ProviderDashboardActivity extends AppCompatActivity
         });
     }
 
-    private void loadProviderData() {
-        authViewModel.fetchProviderData(providerId);
-    }
-
+    private void loadProviderData()   { authViewModel.fetchProviderData(providerId); }
     private void loadDashboardStats() {
-        // Both equipment list and booking count come from real-time listeners.
-        // The booking observer in setupObservers() computes the active count
-        // from providerBookings, so no separate one-shot stat query is needed.
         equipmentViewModel.loadProviderEquipment(providerId);
         bookingViewModel.loadProviderBookings(providerId);
     }
@@ -242,27 +232,31 @@ public class ProviderDashboardActivity extends AppCompatActivity
         showFragment(getOrCreateProfileFragment(), "profile");
     }
 
+    private void openSettings() {
+        settingsLauncher.launch(new Intent(this, SettingsActivity.class));
+    }
+
+    /** FIX 3: Removes the checked highlight from all drawer items. */
+    private void deselectDrawerItems() {
+        for (int i = 0; i < binding.navView.getMenu().size(); i++) {
+            binding.navView.getMenu().getItem(i).setChecked(false);
+        }
+    }
+
     private ProviderBookingsFragment getOrCreateBookingsFragment() {
         if (bookingsFragment == null) bookingsFragment = new ProviderBookingsFragment();
         return bookingsFragment;
     }
-
     private ProviderProfileFragment getOrCreateProfileFragment() {
         if (profileFragment == null) profileFragment = new ProviderProfileFragment();
         return profileFragment;
     }
 
-    /** Show the target fragment, hiding all others. Adds if not yet in the back stack. */
     private void showFragment(Fragment target, String tag) {
         FragmentTransaction ft = getSupportFragmentManager().beginTransaction();
-        for (Fragment f : getSupportFragmentManager().getFragments()) {
-            ft.hide(f);
-        }
-        if (!target.isAdded()) {
-            ft.add(R.id.fragment_container, target, tag);
-        } else {
-            ft.show(target);
-        }
+        for (Fragment f : getSupportFragmentManager().getFragments()) ft.hide(f);
+        if (!target.isAdded()) ft.add(R.id.fragment_container, target, tag);
+        else ft.show(target);
         ft.commit();
     }
 
@@ -270,10 +264,11 @@ public class ProviderDashboardActivity extends AppCompatActivity
     public boolean onNavigationItemSelected(@NonNull MenuItem item) {
         int id = item.getItemId();
         suppressBottomNav = true;
-        if (id == R.id.drawer_home)           { showHome();      binding.bottomNav.setSelectedItemId(R.id.nav_home); }
+        if      (id == R.id.drawer_home)      { showHome();      binding.bottomNav.setSelectedItemId(R.id.nav_home); }
         else if (id == R.id.drawer_equipment) { showEquipment(); binding.bottomNav.setSelectedItemId(R.id.nav_equipment); }
         else if (id == R.id.drawer_bookings)  { showBookings();  binding.bottomNav.setSelectedItemId(R.id.nav_bookings); }
         else if (id == R.id.drawer_profile)   { showProfile();   binding.bottomNav.setSelectedItemId(R.id.nav_profile); }
+        else if (id == R.id.drawer_settings)  { openSettings(); }
         else if (id == R.id.drawer_logout)    { logout(); }
         suppressBottomNav = false;
         binding.drawerLayout.closeDrawer(GravityCompat.START);
