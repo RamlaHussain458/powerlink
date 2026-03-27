@@ -10,7 +10,6 @@
             android:id="@+id/drawer_bookings"
             android:icon="@drawable/ic_bookings"
             android:title="My Bookings"/>
-        <!-- FIX: map entry for the user drawer -->
         <item
             android:id="@+id/drawer_map"
             android:icon="@drawable/ic_location"
@@ -25,6 +24,10 @@
             android:id="@+id/drawer_profile"
             android:icon="@drawable/ic_person"
             android:title="Profile"/>
+        <item
+            android:id="@+id/drawer_settings"
+            android:icon="@drawable/settings_24px"
+            android:title="Settings"/>
     </group>
     <group>
         <item

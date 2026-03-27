@@ -126,6 +126,29 @@
                             android:textColor="@color/md_theme_onSurfaceVariant"
                             android:layout_marginStart="8dp"/>
                     </LinearLayout>
+
+                    <!-- Masked phone e.g. "📞 077123****" — shown when phone is set -->
+                    <TextView
+                        android:id="@+id/tv_provider_phone"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:textSize="14sp"
+                        android:textColor="@color/md_theme_onSurfaceVariant"
+                        android:visibility="gone"/>
+
+                    <!-- Call Provider button (pre-booking enquiry, Context 1) -->
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_call_provider"
+                        android:layout_width="wrap_content"
+                        android:layout_height="40dp"
+                        android:layout_marginTop="8dp"
+                        android:text="📞 Call Provider"
+                        android:textSize="13sp"
+                        app:cornerRadius="8dp"
+                        android:backgroundTint="@color/md_theme_primary"
+                        android:visibility="gone"/>
+
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 

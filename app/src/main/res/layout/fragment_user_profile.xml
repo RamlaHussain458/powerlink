@@ -85,6 +85,23 @@
                 android:inputType="phone"/>
         </com.google.android.material.textfield.TextInputLayout>
 
+        <!-- ── Emergency contact (used by SOS screen) ────────────────── -->
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/til_emergency_contact"
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Emergency Contact Number"
+            android:layout_marginTop="16dp"
+            app:startIconDrawable="@drawable/ic_sos"
+            app:helperText="Called automatically if a fall is detected">
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/et_emergency_contact"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="phone"/>
+        </com.google.android.material.textfield.TextInputLayout>
+
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_save"
             android:layout_width="match_parent"

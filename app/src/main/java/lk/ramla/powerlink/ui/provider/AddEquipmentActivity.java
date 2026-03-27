@@ -1,6 +1,5 @@
 package lk.ramla.powerlink.ui.provider;
 
-import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
@@ -17,18 +16,15 @@ import com.bumptech.glide.Glide;
 
 import lk.ramla.powerlink.databinding.ActivityAddEquipmentBinding;
 import lk.ramla.powerlink.model.Equipment;
-import lk.ramla.powerlink.ui.map.LocationPickerActivity;
 import lk.ramla.powerlink.viewmodel.AuthViewModel;
 import lk.ramla.powerlink.viewmodel.EquipmentViewModel;
 
 /**
- * AddEquipmentActivity — updated (v2)
- * ────────────────────────────────────
- * Adds support for:
- *   • Picking an equipment-specific location via LocationPickerActivity
- *   • Saving latitude, longitude, address to the Equipment model
- *
- * All existing fields (name, type, price, description, image) are unchanged.
+ * AddEquipmentActivity
+ * ─────────────────────
+ * Adds a new piece of equipment for the provider.
+ * Location is not per-equipment; the provider's own profile location
+ * (set via ProviderProfileFragment → LocationPickerActivity) is used instead.
  */
 public class AddEquipmentActivity extends AppCompatActivity {
 
@@ -36,12 +32,7 @@ public class AddEquipmentActivity extends AppCompatActivity {
     private EquipmentViewModel equipmentViewModel;
     private AuthViewModel      authViewModel;
 
-    private Uri    selectedImageUri = null;
-    private double pickedLat        = 0.0;
-    private double pickedLng        = 0.0;
-    private String pickedAddress    = "";
-
-    // ── Launchers ─────────────────────────────────────────────────────────
+    private Uri selectedImageUri = null;
 
     private final ActivityResultLauncher<String> imagePickerLauncher =
             registerForActivityResult(new ActivityResultContracts.GetContent(), uri -> {
@@ -51,9 +42,6 @@ public class AddEquipmentActivity extends AppCompatActivity {
                     binding.tvImageHint.setVisibility(View.GONE);
                 }
             });
-
-
-    // ── Lifecycle ─────────────────────────────────────────────────────────
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -72,10 +60,7 @@ public class AddEquipmentActivity extends AppCompatActivity {
         }
 
         setupTypeDropdown();
-
         binding.ivEquipmentImage.setOnClickListener(v -> imagePickerLauncher.launch("image/*"));
-
-
         binding.btnSave.setOnClickListener(v -> saveEquipment());
 
         equipmentViewModel.addResult.observe(this, resource -> {
@@ -89,8 +74,6 @@ public class AddEquipmentActivity extends AppCompatActivity {
         });
     }
 
-    // ── UI helpers ────────────────────────────────────────────────────────
-
     private void setupTypeDropdown() {
         ArrayAdapter<CharSequence> adapter = ArrayAdapter.createFromResource(
                 this,
@@ -99,19 +82,15 @@ public class AddEquipmentActivity extends AppCompatActivity {
         binding.etType.setAdapter(adapter);
     }
 
-
-
-    // ── Save ──────────────────────────────────────────────────────────────
-
     private void saveEquipment() {
         String name        = binding.etName.getText().toString().trim();
         String type        = binding.etType.getText().toString().trim();
         String priceStr    = binding.etPrice.getText().toString().trim();
         String description = binding.etDescription.getText().toString().trim();
 
-        if (name.isEmpty())    { binding.tilName.setError("Required");       return; }
-        if (type.isEmpty())    { binding.tilType.setError("Required");       return; }
-        if (priceStr.isEmpty()){ binding.tilPrice.setError("Required");      return; }
+        if (name.isEmpty())    { binding.tilName.setError("Required");  return; }
+        if (type.isEmpty())    { binding.tilType.setError("Required");  return; }
+        if (priceStr.isEmpty()){ binding.tilPrice.setError("Required"); return; }
 
         double price;
         try {
@@ -127,13 +106,6 @@ public class AddEquipmentActivity extends AppCompatActivity {
 
         String providerId = authViewModel.getCurrentUser().getUid();
         Equipment equipment = new Equipment(null, providerId, name, type, price, description, "", true);
-
-        // Attach location if the provider picked one
-        if (pickedLat != 0.0 || pickedLng != 0.0) {
-            equipment.setLatitude(pickedLat);
-            equipment.setLongitude(pickedLng);
-            equipment.setAddress(pickedAddress);
-        }
 
         setLoading(true);
         equipmentViewModel.addEquipment(providerId, equipment, selectedImageUri);
