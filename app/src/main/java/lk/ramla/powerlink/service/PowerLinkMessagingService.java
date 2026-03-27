@@ -17,28 +17,29 @@ import com.google.firebase.messaging.FirebaseMessagingService;
 import com.google.firebase.messaging.RemoteMessage;
 
 import lk.ramla.powerlink.R;
+import lk.ramla.powerlink.repository.NotificationRepository;
 import lk.ramla.powerlink.ui.splash.SplashActivity;
 
 /**
- * PowerLinkMessagingService  (FIXED)
+ * PowerLinkMessagingService — updated.
  *
- * Bug fixed: when testing on a single device with two accounts (user + provider),
- * both accounts share the same FCM token. This caused provider-targeted push
- * notifications to show up on the user account and vice versa.
+ * Changes vs original:
+ *   • Every message that passes the role-check is now ALSO written to Firestore
+ *     (users/{uid}/notifications/) via NotificationRepository.saveNotification().
+ *     This feeds the bell-icon panel (NotificationsActivity) so users can review
+ *     notification history even after swiping the system notification away.
  *
- * Fix: Cloud Functions now include a "target_role" field ("user" or "provider")
- * in the FCM data payload. onMessageReceived() reads this field and looks up the
- * current account's role in Firestore. If the roles don't match, the notification
- * is silently dropped — so each account only sees its own notifications.
+ * Role-based filtering logic unchanged — provider notifications are silently
+ * dropped when the current account is a user and vice versa.
  */
 public class PowerLinkMessagingService extends FirebaseMessagingService {
 
     private static final String TAG        = "PLMessaging";
     private static final String CHANNEL_ID = "bookings";
 
-    // -------------------------------------------------------------------------
-    // Message received → role-check, then show notification
-    // -------------------------------------------------------------------------
+    private final NotificationRepository notifRepo = new NotificationRepository();
+
+    // ── Message received ──────────────────────────────────────────────────
 
     @Override
     public void onMessageReceived(RemoteMessage message) {
@@ -60,58 +61,55 @@ public class PowerLinkMessagingService extends FirebaseMessagingService {
                     ? message.getData().get("title") : title;
         }
 
-        // NEW: role-based filtering to prevent cross-account notification leakage
-        // on the same device. If no target_role is present, always show (safe default).
         String targetRole = message.getData().get("target_role");
         if (targetRole == null || targetRole.isEmpty()) {
-            showNotification(title, body);
+            showAndSaveNotification(title, body);
             return;
         }
 
         FirebaseUser currentUser = FirebaseAuth.getInstance().getCurrentUser();
-        if (currentUser == null) {
-            // No one signed in — drop it
-            return;
-        }
+        if (currentUser == null) return;
 
-        final String uid   = currentUser.getUid();
+        final String uid    = currentUser.getUid();
         final String fTitle = title;
         final String fBody  = body;
         FirebaseFirestore db = FirebaseFirestore.getInstance();
 
-        // Check "users" collection first
         db.collection("users").document(uid).get()
                 .addOnSuccessListener(userDoc -> {
                     if (userDoc.exists()) {
-                        // Current account is a regular user
                         if ("user".equals(targetRole)) {
-                            showNotification(fTitle, fBody);
+                            showAndSaveNotification(fTitle, fBody);
                         } else {
                             Log.d(TAG, "Notification for provider dropped (current role: user)");
                         }
                     } else {
-                        // Not in "users" — check "providers" collection
                         db.collection("providers").document(uid).get()
                                 .addOnSuccessListener(providerDoc -> {
                                     if (providerDoc.exists()) {
-                                        // Current account is a provider
                                         if ("provider".equals(targetRole)) {
-                                            showNotification(fTitle, fBody);
+                                            showAndSaveNotification(fTitle, fBody);
                                         } else {
                                             Log.d(TAG, "Notification for user dropped (current role: provider)");
                                         }
                                     } else {
-                                        // Role unknown — show anyway rather than lose the notification
-                                        showNotification(fTitle, fBody);
+                                        showAndSaveNotification(fTitle, fBody);
                                     }
                                 })
-                                .addOnFailureListener(e -> showNotification(fTitle, fBody));
+                                .addOnFailureListener(e -> showAndSaveNotification(fTitle, fBody));
                     }
                 })
-                .addOnFailureListener(e -> {
-                    // Firestore unavailable — show the notification rather than lose it
-                    showNotification(fTitle, fBody);
-                });
+                .addOnFailureListener(e -> showAndSaveNotification(fTitle, fBody));
+    }
+
+    /**
+     * Posts the system notification AND writes the event to Firestore
+     * so it appears in the bell-icon notification history.
+     */
+    private void showAndSaveNotification(String title, String body) {
+        showNotification(title, body);
+        // Save to bell-panel history (best-effort — no retry on failure)
+        notifRepo.saveNotification("fcm", title, body);
     }
 
     private void showNotification(String title, String body) {
@@ -121,9 +119,7 @@ public class PowerLinkMessagingService extends FirebaseMessagingService {
         intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
 
         int flags = PendingIntent.FLAG_ONE_SHOT;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            flags |= PendingIntent.FLAG_IMMUTABLE;
-        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) flags |= PendingIntent.FLAG_IMMUTABLE;
 
         PendingIntent pendingIntent = PendingIntent.getActivity(this, 0, intent, flags);
 
@@ -144,9 +140,7 @@ public class PowerLinkMessagingService extends FirebaseMessagingService {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Token refreshed → save to Firestore
-    // -------------------------------------------------------------------------
+    // ── Token refresh ─────────────────────────────────────────────────────
 
     @Override
     public void onNewToken(String token) {
@@ -158,22 +152,17 @@ public class PowerLinkMessagingService extends FirebaseMessagingService {
     public static void saveFcmToken(String token) {
         FirebaseUser currentUser = FirebaseAuth.getInstance().getCurrentUser();
         if (currentUser == null || token == null) return;
-
         String uid = currentUser.getUid();
         FirebaseFirestore db = FirebaseFirestore.getInstance();
-
         db.collection("users").document(uid)
                 .update("fcmToken", token)
-                .addOnFailureListener(e -> Log.d(TAG, "users token save skipped (not a user doc)"));
-
+                .addOnFailureListener(e -> Log.d(TAG, "users token save skipped"));
         db.collection("providers").document(uid)
                 .update("fcmToken", token)
-                .addOnFailureListener(e -> Log.d(TAG, "providers token save skipped (not a provider doc)"));
+                .addOnFailureListener(e -> Log.d(TAG, "providers token save skipped"));
     }
 
-    // -------------------------------------------------------------------------
-    // Helpers
-    // -------------------------------------------------------------------------
+    // ── Channel ───────────────────────────────────────────────────────────
 
     private void createChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

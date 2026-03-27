@@ -16,17 +16,18 @@
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:backgroundTint="@color/md_theme_surfaceContainerHigh"
-        android:fitsSystemWindows="true">
+        android:backgroundTint="@color/md_theme_primary"
+        android:fitsSystemWindows="true"
+        >
 
         <androidx.appcompat.widget.Toolbar
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            android:background="@color/md_theme_surfaceContainerHigh"
             app:title="Add Equipment"
-            app:titleTextColor="@color/md_theme_onSurface"
-            app:navigationIcon="@drawable/ic_arrow_back"/>
+            app:titleTextColor="@color/md_theme_onPrimary"
+            app:navigationIcon="@drawable/ic_arrow_back"
+            app:navigationIconTint="@color/md_theme_onPrimary"/>
 
     </com.google.android.material.appbar.AppBarLayout>
 

@@ -2,94 +2,63 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!--  ── Permissions ──────────────────────────────────────────────────  -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"/>
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES"/>
     <!--  Required for showing notifications on Android 13+ (API 33+)  -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
-
-    <application
-        android:allowBackup="true"
-        android:dataExtractionRules="@xml/data_extraction_rules"
-        android:fullBackupContent="@xml/backup_rules"
-        android:icon="@mipmap/ic_launcher"
-        android:label="@string/app_name"
-        android:roundIcon="@mipmap/ic_launcher_round"
-        android:supportsRtl="true"
-        android:theme="@style/Theme.PowerLink">
-
-        <activity
-            android:name=".ui.splash.SplashActivity"
-            android:exported="true"
-            android:noHistory="true"
-            android:theme="@style/Theme.PowerLink.FullScreen">
+    <!--  Required for direct phone calls (Call Provider + SOS)  -->
+    <uses-permission android:name="android.permission.CALL_PHONE"/>
+    <!--  Required to receive power-connected/disconnected broadcasts  -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <application android:allowBackup="true" android:dataExtractionRules="@xml/data_extraction_rules" android:fullBackupContent="@xml/backup_rules" android:icon="@mipmap/ic_launcher" android:label="@string/app_name" android:roundIcon="@mipmap/ic_launcher_round" android:supportsRtl="true" android:theme="@style/Theme.PowerLink">
+        <meta-data android:name="com.google.android.geo.API_KEY" android:value="${MAPS_API_KEY}"/>
+        <!--  ── Activities ────────────────────────────────────────────────  -->
+        <activity android:name=".ui.map.LocationPickerActivity" android:exported="false"/>
+        <activity android:name=".ui.splash.SplashActivity" android:exported="true" android:noHistory="true" android:theme="@style/Theme.PowerLink.FullScreen">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
-
-        <activity
-            android:name=".ui.auth.LoginActivity"
-            android:exported="false"
-            android:windowSoftInputMode="adjustPan"/>
-
-        <activity
-            android:name=".ui.auth.RegisterActivity"
-            android:exported="false"
-            android:windowSoftInputMode="adjustResize"/>
-
-        <!--  adjustPan: keyboard slides content up but bottom nav stays fixed  -->
-        <activity
-            android:name=".ui.user.UserDashboardActivity"
-            android:exported="false"
-            android:windowSoftInputMode="adjustPan"/>
-
-        <activity
-            android:name=".ui.provider.ProviderDashboardActivity"
-            android:exported="false"
-            android:windowSoftInputMode="adjustPan"/>
-
-        <activity
-            android:name=".ui.provider.AddEquipmentActivity"
-            android:exported="false"
-            android:windowSoftInputMode="adjustResize"/>
-
-        <activity
-            android:name=".ui.user.ProviderDetailActivity"
-            android:exported="false"
-            android:windowSoftInputMode="adjustPan"/>
-
-        <activity
-            android:name=".ui.common.PendingApprovalActivity"
-            android:exported="false"/>
-
-        <activity
-            android:name=".ui.common.SuspendedActivity"
-            android:exported="false"/>
-
-        <activity
-            android:name=".ui.user.BookingCheckoutActivity"
-            android:label="Checkout"
-            android:windowSoftInputMode="stateVisible|adjustResize"
-            android:exported="false"/>
-
-        <!-- ✅ Cart screen — registered so it can be started from anywhere -->
-        <activity
-            android:name=".ui.user.CartActivity"
-            android:label="My Cart"
-            android:exported="false"
-            android:windowSoftInputMode="adjustResize"
-            android:parentActivityName=".ui.user.UserDashboardActivity"/>
-
+        <activity android:name=".ui.auth.LoginActivity" android:exported="false" android:windowSoftInputMode="adjustPan"/>
+        <activity android:name=".ui.auth.RegisterActivity" android:exported="false" android:windowSoftInputMode="adjustResize"/>
+        <activity android:name=".ui.user.UserDashboardActivity" android:exported="false" android:windowSoftInputMode="adjustPan"/>
+        <activity android:name=".ui.provider.ProviderDashboardActivity" android:exported="false" android:windowSoftInputMode="adjustPan"/>
+        <activity android:name=".ui.provider.AddEquipmentActivity" android:exported="false" android:windowSoftInputMode="adjustResize"/>
+        <activity android:name=".ui.user.ProviderDetailActivity" android:exported="false" android:windowSoftInputMode="adjustPan"/>
+        <activity android:name=".ui.common.PendingApprovalActivity" android:exported="false"/>
+        <activity android:name=".ui.common.SuspendedActivity" android:exported="false"/>
+        <activity android:name=".ui.user.BookingCheckoutActivity" android:exported="false" android:label="Checkout" android:windowSoftInputMode="stateVisible|adjustResize"/>
+        <activity android:name=".ui.user.CartActivity" android:exported="false" android:label="My Cart" android:parentActivityName=".ui.user.UserDashboardActivity" android:windowSoftInputMode="adjustResize"/>
+        <activity android:name=".ui.map.ProvidersMapActivity" android:exported="false"/>
+        <activity android:name=".ui.settings.SettingsActivity" android:exported="false"/>
+        <!--  ── NEW: Notifications bell panel ────────────────────────────  -->
+        <activity android:name=".ui.user.NotificationsActivity" android:exported="false" android:label="Notifications" android:parentActivityName=".ui.user.UserDashboardActivity"/>
+        <!--  ── NEW: SOS screen (triggered by accelerometer or manually) ─  -->
+        <activity android:name=".ui.sos.SosActivity" android:exported="false" android:label="SOS" android:showOnLockScreen="true" android:turnScreenOn="true"/>
+        <!--  ── Services ──────────────────────────────────────────────────  -->
         <!--  FCM: receives push notifications from Firebase Cloud Messaging  -->
-        <service
-            android:name=".service.PowerLinkMessagingService"
-            android:exported="false">
+        <service android:name=".service.PowerLinkMessagingService" android:exported="false">
             <intent-filter>
                 <action android:name="com.google.firebase.MESSAGING_EVENT"/>
             </intent-filter>
         </service>
-
+        <!--  ── Receivers ─────────────────────────────────────────────────  -->
+        <!--
+                    PowerCutReceiver — listens for ACTION_POWER_DISCONNECTED.
+                    exported=true is required because this is a system broadcast.
+                    android:enabled="true" keeps it active even if the app process
+                    is not running.
+                 -->
+        <receiver android:name=".receiver.PowerCutReceiver" android:exported="true" android:enabled="true">
+            <intent-filter>
+                <action android:name="android.intent.action.ACTION_POWER_DISCONNECTED"/>
+            </intent-filter>
+        </receiver>
     </application>
+
 </manifest>

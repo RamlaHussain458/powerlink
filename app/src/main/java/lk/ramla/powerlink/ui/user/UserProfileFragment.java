@@ -16,16 +16,31 @@ import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.bumptech.glide.Glide;
+import com.google.firebase.firestore.FirebaseFirestore;
+
+import java.util.HashMap;
+import java.util.Map;
+
 import lk.ramla.powerlink.R;
 import lk.ramla.powerlink.databinding.FragmentUserProfileBinding;
 import lk.ramla.powerlink.ui.auth.LoginActivity;
 import lk.ramla.powerlink.viewmodel.AuthViewModel;
 
+/**
+ * UserProfileFragment — updated to load and save the new
+ * "emergencyContact" field (used by SosActivity).
+ *
+ * The field is stored at users/{uid}/emergencyContact in Firestore.
+ * It is read directly here (separate from the AuthViewModel's User model
+ * to avoid changing the model class) and written on Save alongside the
+ * other profile fields.
+ */
 public class UserProfileFragment extends Fragment {
 
     private FragmentUserProfileBinding binding;
     private AuthViewModel authViewModel;
     private Uri selectedImageUri = null;
+    private String uid;
 
     private final ActivityResultLauncher<String> imagePickerLauncher = registerForActivityResult(
             new ActivityResultContracts.GetContent(),
@@ -50,13 +65,14 @@ public class UserProfileFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         authViewModel = new ViewModelProvider(requireActivity()).get(AuthViewModel.class);
+        uid = authViewModel.getCurrentUser().getUid();
 
-        String uid = authViewModel.getCurrentUser().getUid();
         authViewModel.fetchUserData(uid);
 
         // Tap profile photo to pick a new one
         binding.ivProfile.setOnClickListener(v -> imagePickerLauncher.launch("image/*"));
 
+        // ── Load existing profile data ─────────────────────────────────
         authViewModel.userData.observe(getViewLifecycleOwner(), resource -> {
             if (resource.isSuccess() && resource.data != null) {
                 binding.etName.setText(resource.data.getName());
@@ -72,14 +88,43 @@ public class UserProfileFragment extends Fragment {
             }
         });
 
+        // ── Load emergencyContact directly from Firestore ──────────────
+        FirebaseFirestore.getInstance()
+                .collection("users").document(uid)
+                .get()
+                .addOnSuccessListener(doc -> {
+                    if (doc.exists() && binding != null) {
+                        String ec = doc.getString("emergencyContact");
+                        if (ec != null) binding.etEmergencyContact.setText(ec);
+                    }
+                });
+
+        // ── Save ───────────────────────────────────────────────────────
         binding.btnSave.setOnClickListener(v -> {
-            String name = binding.etName.getText().toString().trim();
-            String phone = binding.etPhone.getText().toString().trim();
+            String name             = binding.etName.getText().toString().trim();
+            String phone            = binding.etPhone.getText().toString().trim();
+            String emergencyContact = binding.etEmergencyContact.getText().toString().trim();
+
             if (name.isEmpty()) {
                 Toast.makeText(requireContext(), "Name cannot be empty", Toast.LENGTH_SHORT).show();
                 return;
             }
+
+            // Save name, phone, and profile image via existing ViewModel
             authViewModel.updateUserProfile(uid, name, phone, selectedImageUri);
+
+            // Save emergencyContact directly — it's a simple extra field
+            if (!emergencyContact.isEmpty()) {
+                Map<String, Object> update = new HashMap<>();
+                update.put("emergencyContact", emergencyContact);
+                FirebaseFirestore.getInstance()
+                        .collection("users").document(uid)
+                        .update(update)
+                        .addOnFailureListener(e ->
+                                Toast.makeText(requireContext(),
+                                        "Emergency contact save failed",
+                                        Toast.LENGTH_SHORT).show());
+            }
         });
 
         authViewModel.updateUserResult.observe(getViewLifecycleOwner(), resource -> {
@@ -88,9 +133,10 @@ public class UserProfileFragment extends Fragment {
             if (resource.isSuccess()) {
                 selectedImageUri = null;
                 Toast.makeText(requireContext(), "Profile updated!", Toast.LENGTH_SHORT).show();
-                authViewModel.fetchUserData(uid); // refresh drawer header too
+                authViewModel.fetchUserData(uid);
             } else if (resource.isError()) {
-                Toast.makeText(requireContext(), "Update failed: " + resource.message, Toast.LENGTH_SHORT).show();
+                Toast.makeText(requireContext(),
+                        "Update failed: " + resource.message, Toast.LENGTH_SHORT).show();
             }
         });
 

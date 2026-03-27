@@ -11,6 +11,10 @@
             android:icon="@drawable/ic_bookings"
             android:title="My Bookings"/>
         <item
+            android:id="@+id/drawer_map"
+            android:icon="@drawable/ic_location"
+            android:title="Browse Map"/>
+        <item
             android:id="@+id/drawer_cart"
             android:icon="@drawable/ic_cart"
             android:title="My Cart"
@@ -20,6 +24,10 @@
             android:id="@+id/drawer_profile"
             android:icon="@drawable/ic_person"
             android:title="Profile"/>
+        <item
+            android:id="@+id/drawer_settings"
+            android:icon="@drawable/settings_24px"
+            android:title="Settings"/>
     </group>
     <group>
         <item
