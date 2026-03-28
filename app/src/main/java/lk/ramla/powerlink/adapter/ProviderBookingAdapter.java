@@ -19,20 +19,13 @@ import java.util.Locale;
 /**
  * ProviderBookingAdapter
  *
- * Extends the plain BookingAdapter concept for the provider side.
- * Key difference: shows a "Mark as Delivered" button on every booking
- * that is currently in "confirmed" status.
- *
- * When the provider taps the button:
- *   1. onDeliverListener.onDeliver(booking) is called
- *   2. ProviderBookingsFragment calls BookingViewModel.updateBookingStatus()
- *   3. Firestore updates the booking document
- *   4. The Cloud Function fires an FCM push to the user notifying them
+ * Shows per-booking cards for the provider's bookings list.
+ * Displays: equipment name, renter email, date range, days badge,
+ * rate/day, TOTAL earned, status chip, and Mark Delivered button.
  */
 public class ProviderBookingAdapter
         extends ListAdapter<Booking, ProviderBookingAdapter.ViewHolder> {
 
-    /** Called when the provider taps "Mark as Delivered" */
     public interface OnDeliverListener {
         void onDeliver(Booking booking);
     }
@@ -75,17 +68,43 @@ public class ProviderBookingAdapter
         }
 
         void bind(Booking booking) {
+            // ── Basic info ────────────────────────────────────────────────
             b.tvEquipmentName.setText(booking.getEquipmentName());
             b.tvUserEmail.setText(booking.getUserEmail());
-            b.tvBookingDate.setText(booking.getBookingDate());
-            b.tvPrice.setText(String.format(
-                    Locale.getDefault(), "Rs. %.2f/day", booking.getPricePerDay()));
 
+            // ── Date range ────────────────────────────────────────────────
+            // Booking.endDate and numberOfDays may be null/0 on older records
+            // that pre-date the date-range picker. Fall back gracefully.
+            String startDate = booking.getBookingDate();
+            String endDate   = booking.getEndDate();        // may be null
+            int    days      = booking.getNumberOfDays();   // may be 0
+            if (days < 1) days = 1;
+
+            if (endDate == null || endDate.isEmpty() || endDate.equals(startDate)) {
+                b.tvBookingDate.setText(startDate != null ? startDate : "—");
+            } else {
+                b.tvBookingDate.setText((startDate != null ? startDate : "?")
+                        + "  →  " + endDate);
+            }
+
+            // Days badge
+            b.tvDaysBadge.setText(days + (days == 1 ? " day" : " days"));
+
+            // ── Pricing ───────────────────────────────────────────────────
+            double perDay = booking.getPricePerDay();
+            b.tvPrice.setText(String.format(Locale.getDefault(), "Rs. %.2f/day", perDay));
+
+            // Total: use stored totalAmount if available, otherwise derive it
+            double total = booking.getTotalAmount();
+            if (total <= 0) total = perDay * days;
+            b.tvTotalAmount.setText(String.format(Locale.getDefault(), "Rs. %.2f", total));
+
+            // ── Status chip ───────────────────────────────────────────────
             String status = booking.getStatus();
             b.chipStatus.setText(status != null ? capitalize(status) : "Pending");
             applyStatusColor(status);
 
-            // Show "Mark Delivered" only for confirmed bookings
+            // ── Mark Delivered button ─────────────────────────────────────
             boolean showDeliverBtn = Constants.BOOKING_CONFIRMED.equals(status);
             b.btnMarkDelivered.setVisibility(showDeliverBtn ? View.VISIBLE : View.GONE);
             if (showDeliverBtn) {
@@ -109,10 +128,10 @@ public class ProviderBookingAdapter
                 case Constants.BOOKING_DELIVERED:
                 case Constants.BOOKING_COMPLETED:
                     b.chipStatus.setChipBackgroundColorResource(
-                            lk.ramla.powerlink.R.color.status_approved);
+                            lk.ramla.powerlink.R.color.status_delivered);
                     b.chipStatus.setTextColor(Color.WHITE);
                     break;
-                default: // pending
+                default:
                     b.chipStatus.setChipBackgroundColorResource(
                             lk.ramla.powerlink.R.color.status_pending);
                     b.chipStatus.setTextColor(Color.BLACK);

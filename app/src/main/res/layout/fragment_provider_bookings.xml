@@ -1,48 +1,68 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout
+<!--
+    fragment_provider_bookings.xml
+    Title "Booking Requests" is set in the AppBar by the Activity on tab switch.
+    No duplicate title inside the fragment.
+-->
+<androidx.coordinatorlayout.widget.CoordinatorLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
     android:background="@color/md_theme_background">
-
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="Booking Requests"
-        android:textSize="22sp"
-        android:textStyle="bold"
-        android:textColor="@color/md_theme_onBackground"
-        android:layout_marginStart="16dp"
-        android:layout_marginTop="16dp"
-        android:layout_marginEnd="16dp"
-        android:layout_marginBottom="8dp"/>
 
     <ProgressBar
         android:id="@+id/progress_bar"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_gravity="center_horizontal"
+        android:layout_gravity="center_horizontal|top"
         android:indeterminateTint="@color/md_theme_primary"
         android:visibility="gone"
         android:layout_marginTop="32dp"/>
 
-    <TextView
-        android:id="@+id/tv_empty"
+    <LinearLayout
+        android:id="@+id/layout_empty"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="No booking requests yet."
-        android:textColor="@color/md_theme_onSurfaceVariant"
-        android:textSize="14sp"
+        android:layout_gravity="center"
+        android:orientation="vertical"
         android:gravity="center"
-        android:visibility="gone"
-        android:layout_marginTop="32dp"/>
+        android:padding="40dp"
+        android:visibility="gone">
+
+        <ImageView
+            android:layout_width="72dp"
+            android:layout_height="72dp"
+            android:src="@drawable/ic_bookings"
+            app:tint="@color/md_theme_outlineVariant"
+            android:contentDescription="No bookings"
+            android:layout_marginBottom="16dp"/>
+
+        <TextView
+            android:id="@+id/tv_empty"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="No booking requests"
+            android:textColor="@color/md_theme_onSurface"
+            android:textSize="17sp"
+            android:textStyle="bold"/>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="New requests will appear here"
+            android:textColor="@color/md_theme_onSurfaceVariant"
+            android:textSize="13sp"
+            android:layout_marginTop="6dp"/>
+
+    </LinearLayout>
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rv_bookings"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:padding="8dp"
+        android:paddingBottom="16dp"
         android:clipToPadding="false"/>
 
-</LinearLayout>
+</androidx.coordinatorlayout.widget.CoordinatorLayout>

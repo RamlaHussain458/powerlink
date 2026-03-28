@@ -104,6 +104,22 @@ public class ProviderDashboardActivity extends AppCompatActivity
         binding.btnGoAddEquipment.setOnClickListener(v ->
                 startActivity(new Intent(this, AddEquipmentActivity.class)));
 
+        // FIX 3: Bell icon navigates to provider-specific notifications screen
+        if (binding.btnNotifications != null) {
+            binding.btnNotifications.setOnClickListener(v ->
+                    startActivity(new Intent(this, ProviderNotificationsActivity.class)));
+        }
+
+        // FIX 4: Active Bookings card navigates straight to the bookings tab
+        if (binding.cardActiveBookings != null) {
+            binding.cardActiveBookings.setOnClickListener(v -> {
+                showBookings();
+                suppressBottomNav = true;
+                binding.bottomNav.setSelectedItemId(R.id.nav_bookings);
+                suppressBottomNav = false;
+            });
+        }
+
         requestNotificationPermissionIfNeeded();
     }
 

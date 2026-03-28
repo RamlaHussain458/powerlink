@@ -1,62 +1,88 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout
+<!--
+    fragment_provider_equipment.xml
+    Title is shown in the shared AppBar/Toolbar (set by Activity on tab switch).
+    No duplicate title header inside the fragment itself.
+    FAB is a direct child of CoordinatorLayout to get correct circular shadow.
+    useCompatPadding="false" removes the rectangular shadow artefact in light mode.
+-->
+<androidx.coordinatorlayout.widget.CoordinatorLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:background="@color/md_theme_background">
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
-        android:padding="16dp">
-
-        <TextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="My Equipment"
-            android:textSize="22sp"
-            android:textStyle="bold"
-            android:textColor="@color/md_theme_onBackground"/>
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btn_add"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Add"
-            app:icon="@drawable/ic_add"
-            app:cornerRadius="12dp"/>
-    </LinearLayout>
+    android:background="@color/md_theme_background"
+    android:clipChildren="false"
+    android:clipToPadding="false">
 
     <ProgressBar
         android:id="@+id/progress_bar"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_gravity="center_horizontal"
+        android:layout_gravity="center_horizontal|top"
         android:indeterminateTint="@color/md_theme_primary"
         android:visibility="gone"
         android:layout_marginTop="32dp"/>
 
-    <TextView
-        android:id="@+id/tv_empty"
+    <LinearLayout
+        android:id="@+id/layout_empty"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="No equipment added yet.\nTap + to add your first item."
-        android:textColor="@color/md_theme_onSurfaceVariant"
-        android:textSize="14sp"
+        android:layout_gravity="center"
+        android:orientation="vertical"
         android:gravity="center"
-        android:visibility="gone"
-        android:layout_marginTop="32dp"/>
+        android:padding="40dp"
+        android:visibility="gone">
+
+        <ImageView
+            android:layout_width="72dp"
+            android:layout_height="72dp"
+            android:src="@drawable/ic_equipment"
+            app:tint="@color/md_theme_outlineVariant"
+            android:contentDescription="No equipment"
+            android:layout_marginBottom="16dp"/>
+
+        <TextView
+            android:id="@+id/tv_empty"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="No equipment added yet"
+            android:textColor="@color/md_theme_onSurface"
+            android:textSize="17sp"
+            android:textStyle="bold"/>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Tap + to add your first item"
+            android:textColor="@color/md_theme_onSurfaceVariant"
+            android:textSize="13sp"
+            android:layout_marginTop="6dp"/>
+
+    </LinearLayout>
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rv_equipment"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:padding="8dp"
+        android:paddingBottom="88dp"
         android:clipToPadding="false"/>
 
-</LinearLayout>
+    <!--
+        Direct CoordinatorLayout child = proper circular shadow, no rectangle artefact.
+        useCompatPadding="false" is critical to remove the extra shadow box in light mode.
+    -->
+    <com.google.android.material.floatingactionbutton.FloatingActionButton
+        android:id="@+id/btn_add"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:layout_margin="20dp"
+        android:contentDescription="Add equipment"
+        android:src="@drawable/ic_add"
+        app:useCompatPadding="false"
+        app:tint="@color/md_theme_onPrimary"
+        app:backgroundTint="@color/md_theme_primary"/>
+
+</androidx.coordinatorlayout.widget.CoordinatorLayout>

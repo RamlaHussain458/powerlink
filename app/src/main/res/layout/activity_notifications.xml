@@ -1,35 +1,92 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-    activity_notifications.xml
-    Bell-icon panel opened from NotificationsActivity.
-    Shows a RecyclerView of all notification history (newest first).
-    An empty-state label appears when the list is empty.
--->
-<LinearLayout
+<androidx.coordinatorlayout.widget.CoordinatorLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:background="@color/white">
+    android:fitsSystemWindows="true"
+    android:background="@color/md_theme_background">
 
-    <!-- AppBar is set programmatically via getSupportActionBar() -->
-
-    <TextView
-        android:id="@+id/tvNotificationsEmpty"
+    <com.google.android.material.appbar.AppBarLayout
+        android:id="@+id/appBarLayout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="64dp"
-        android:gravity="center"
-        android:text="No notifications yet"
-        android:textSize="16sp"
-        android:textColor="#9E9E9E"
-        android:visibility="gone"/>
+        android:fitsSystemWindows="true"
+        android:backgroundTint="@color/md_theme_primary">
 
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/rvNotifications"
+        <com.google.android.material.appbar.MaterialToolbar
+            android:id="@+id/toolbar"
+            android:layout_width="match_parent"
+            android:layout_height="?attr/actionBarSize"
+            app:title="Notifications"
+            app:titleTextColor="@color/md_theme_onPrimary"
+            app:navigationIcon="@drawable/ic_arrow_back"
+            app:navigationIconTint="@color/md_theme_onPrimary"/>
+
+    </com.google.android.material.appbar.AppBarLayout>
+
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:clipToPadding="false"
-        android:paddingBottom="16dp"/>
+        android:orientation="vertical"
+        app:layout_behavior="@string/appbar_scrolling_view_behavior">
 
-</LinearLayout>
+        <ProgressBar
+            android:id="@+id/progressBarNotifications"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:indeterminateTint="@color/md_theme_primary"
+            android:layout_marginTop="32dp"/>
+
+        <!-- Empty state -->
+        <LinearLayout
+            android:id="@+id/layout_empty_notifications"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:visibility="gone"
+            android:padding="40dp">
+
+            <ImageView
+                android:layout_width="80dp"
+                android:layout_height="80dp"
+                android:src="@drawable/ic_notifications"
+                app:tint="@color/md_theme_outlineVariant"
+                android:contentDescription="No notifications"
+                android:layout_marginBottom="16dp"/>
+
+            <TextView
+                android:id="@+id/tvNotificationsEmpty"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:text="No notifications yet"
+                android:textSize="17sp"
+                android:textStyle="bold"
+                android:textColor="@color/md_theme_onSurfaceVariant"/>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:layout_marginTop="6dp"
+                android:text="You're all caught up!"
+                android:textSize="13sp"
+                android:textColor="@color/md_theme_outlineVariant"/>
+
+        </LinearLayout>
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rvNotifications"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:paddingHorizontal="12dp"
+            android:paddingBottom="16dp"
+            android:paddingTop="8dp"/>
+
+    </LinearLayout>
+
+</androidx.coordinatorlayout.widget.CoordinatorLayout>

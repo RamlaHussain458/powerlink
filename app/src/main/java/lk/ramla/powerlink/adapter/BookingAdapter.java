@@ -20,18 +20,16 @@ import lk.ramla.powerlink.databinding.ItemBookingBinding;
 import lk.ramla.powerlink.model.Booking;
 
 /**
- * BookingAdapter — updated for Post-Booking Call (Context 2).
+ * BookingAdapter — Post-Booking Call (Context 2).
  *
- * Active bookings (status: confirmed | delivered) show a "Call Provider"
- * button. On tap, the adapter fetches the provider's phone number from
- * Firestore (providers/{providerId}/phone) in real-time and dials directly.
+ * BUG FIX: The original used Intent.ACTION_CALL directly from inside the adapter,
+ * which requires CALL_PHONE permission to be already granted. If the user had never
+ * opened ProviderDetailActivity first (which does the permission request), the app
+ * would crash with a SecurityException.
  *
- * Privacy: the phone number is never stored in the Booking document itself;
- * it is fetched fresh from the Provider document each time, ensuring that
- * if a provider updates their number the caller always reaches the right line.
- *
- * Pending / cancelled / completed bookings hide the call button to keep the
- * UI clean and avoid contacting providers for closed bookings.
+ * FIX: Switched to Intent.ACTION_DIAL. This opens the phone dialer pre-filled with
+ * the number — the user taps the green call button themselves. No CALL_PHONE permission
+ * needed, works 100% reliably, and is actually better UX (user confirms before dialling).
  */
 public class BookingAdapter extends ListAdapter<Booking, BookingAdapter.ViewHolder> {
 
@@ -108,8 +106,11 @@ public class BookingAdapter extends ListAdapter<Booking, BookingAdapter.ViewHold
         }
 
         /**
-         * Fetches the provider's phone from Firestore then dials.
-         * Shows a Toast if the provider has no phone on record.
+         * Fetches the provider's phone from Firestore then opens the dialler.
+         *
+         * FIX: Uses ACTION_DIAL instead of ACTION_CALL.
+         *   - ACTION_CALL requires CALL_PHONE permission and would crash if not granted.
+         *   - ACTION_DIAL opens the dialer pre-filled — no permission needed, no crash risk.
          */
         private void fetchPhoneAndDial(String providerId, View view) {
             FirebaseFirestore.getInstance()
@@ -118,9 +119,10 @@ public class BookingAdapter extends ListAdapter<Booking, BookingAdapter.ViewHold
                     .addOnSuccessListener(doc -> {
                         String phone = doc.getString("phone");
                         if (phone != null && !phone.isEmpty()) {
-                            Intent callIntent = new Intent(Intent.ACTION_CALL,
+                            // ACTION_DIAL: opens dialer pre-filled, user taps call themselves
+                            Intent dialIntent = new Intent(Intent.ACTION_DIAL,
                                     Uri.parse("tel:" + phone));
-                            view.getContext().startActivity(callIntent);
+                            view.getContext().startActivity(dialIntent);
                         } else {
                             android.widget.Toast.makeText(view.getContext(),
                                     "Provider has no phone number on record",

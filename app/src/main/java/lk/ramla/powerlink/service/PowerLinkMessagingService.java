@@ -63,7 +63,11 @@ public class PowerLinkMessagingService extends FirebaseMessagingService {
 
         String targetRole = message.getData().get("target_role");
         if (targetRole == null || targetRole.isEmpty()) {
-            showAndSaveNotification(title, body);
+            // No role specified — show the push notification in the status bar only.
+            // Do NOT write to any Firestore bell collection: we don't know whether
+            // this user is a user or a provider, so saving to users/{uid}/notifications
+            // would incorrectly surface provider-targeted alerts in the user's bell.
+            showNotification(title, body);
             return;
         }
 
@@ -79,7 +83,9 @@ public class PowerLinkMessagingService extends FirebaseMessagingService {
                 .addOnSuccessListener(userDoc -> {
                     if (userDoc.exists()) {
                         if ("user".equals(targetRole)) {
-                            showAndSaveNotification(fTitle, fBody);
+                            // User role — show notification and save to users/{uid}/notifications
+                            showNotification(fTitle, fBody);
+                            notifRepo.saveNotification("fcm", fTitle, fBody);
                         } else {
                             Log.d(TAG, "Notification for provider dropped (current role: user)");
                         }
@@ -88,28 +94,54 @@ public class PowerLinkMessagingService extends FirebaseMessagingService {
                                 .addOnSuccessListener(providerDoc -> {
                                     if (providerDoc.exists()) {
                                         if ("provider".equals(targetRole)) {
-                                            showAndSaveNotification(fTitle, fBody);
+                                            // Provider role — show the system notification only.
+                                            // The booking notification was already written to
+                                            // providers/{uid}/notifications by BookingCheckoutActivity
+                                            // or CartActivity immediately after the Firestore write.
+                                            // Writing again here would produce a duplicate bell entry.
+                                            showNotification(fTitle, fBody);
                                         } else {
                                             Log.d(TAG, "Notification for user dropped (current role: provider)");
                                         }
                                     } else {
-                                        showAndSaveNotification(fTitle, fBody);
+                                        // Unknown role — show push only, don't write to any bell.
+                                        showNotification(fTitle, fBody);
                                     }
                                 })
-                                .addOnFailureListener(e -> showAndSaveNotification(fTitle, fBody));
+                                .addOnFailureListener(e -> showNotification(fTitle, fBody));
                     }
                 })
-                .addOnFailureListener(e -> showAndSaveNotification(fTitle, fBody));
+                .addOnFailureListener(e -> showNotification(fTitle, fBody));
     }
 
     /**
-     * Posts the system notification AND writes the event to Firestore
-     * so it appears in the bell-icon notification history.
+     * Posts the system notification AND writes the event to the USER's Firestore
+     * notifications so it appears in their bell-icon panel.
      */
     private void showAndSaveNotification(String title, String body) {
         showNotification(title, body);
-        // Save to bell-panel history (best-effort — no retry on failure)
         notifRepo.saveNotification("fcm", title, body);
+    }
+
+    /**
+     * FIX 1/2: Writes a notification to providers/{uid}/notifications/
+     * so provider alerts are completely separated from user alerts.
+     */
+    private void saveProviderNotification(String uid, String title, String body) {
+        FirebaseFirestore db = FirebaseFirestore.getInstance();
+        String docId = db.collection("providers").document(uid)
+                .collection("notifications").document().getId();
+        java.util.Map<String, Object> data = new java.util.HashMap<>();
+        data.put("notificationId", docId);
+        data.put("type",           "fcm");
+        data.put("title",          title);
+        data.put("message",        body);
+        data.put("read",           false);
+        data.put("createdAt",      com.google.firebase.Timestamp.now());
+        db.collection("providers").document(uid)
+                .collection("notifications").document(docId)
+                .set(data)
+                .addOnFailureListener(e -> Log.e(TAG, "saveProviderNotification failed", e));
     }
 
     private void showNotification(String title, String body) {

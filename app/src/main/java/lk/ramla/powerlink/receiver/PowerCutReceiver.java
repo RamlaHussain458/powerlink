@@ -7,26 +7,28 @@ import android.content.SharedPreferences;
 import android.os.BatteryManager;
 import android.util.Log;
 
-import com.google.firebase.auth.FirebaseAuth;
-import com.google.firebase.auth.FirebaseUser;
-
-import lk.ramla.powerlink.repository.NotificationRepository;
 import lk.ramla.powerlink.service.PowerAlertManager;
 
 /**
  * PowerCutReceiver
  *
- * Registered in AndroidManifest for ACTION_POWER_DISCONNECTED.
- * Fires immediately when the charger is unplugged — used as a proxy for
- * site/generator power cuts in a field/construction context.
+ * Registered in AndroidManifest for both ACTION_POWER_CONNECTED and
+ * ACTION_POWER_DISCONNECTED.
  *
- * On trigger:
+ * On POWER_DISCONNECTED:
  *   1. Reads real battery level via BatteryManager.
- *   2. Posts a high-priority system notification via PowerAlertManager.
+ *   2. Posts a high-priority system notification via PowerAlertManager
+ *      with a "Find Providers" action that opens the map.
  *   3. Sets a SharedPreferences flag ("power_cut_pending") so
- *      UserDashboardActivity.onResume() can show an in-app dialog even if
- *      the user was in another app when the cut happened.
- *   4. Persists the event to Firestore via NotificationRepository.
+ *      UserDashboardActivity.onResume() can show an in-app dialog even
+ *      if the user was in another app when the cut happened.
+ *
+ * On POWER_CONNECTED:
+ *   Clears the pending flag only — no Firestore write.
+ *
+ * Charger events are intentionally NOT written to Firestore:
+ * plug/unplug can fire repeatedly and would flood the in-app bell panel.
+ * The system status-bar notification is the correct channel for these.
  */
 public class PowerCutReceiver extends BroadcastReceiver {
 
@@ -39,12 +41,33 @@ public class PowerCutReceiver extends BroadcastReceiver {
 
     @Override
     public void onReceive(Context context, Intent intent) {
-        if (!Intent.ACTION_POWER_DISCONNECTED.equals(intent.getAction())) return;
+        String action = intent.getAction();
+
+        // FIX 6: Handle both connected and disconnected states.
+        // Previously only ACTION_POWER_DISCONNECTED was handled, so plugging in
+        // the charger never fired this receiver and the app always showed "not charging".
+        if (Intent.ACTION_POWER_CONNECTED.equals(action)) {
+            int batteryPct = readBatteryLevel(context);
+            Log.d(TAG, "Charger connected. Battery: " + batteryPct + "%");
+
+            // Clear the power-cut pending flag — device is now charging.
+            // We do NOT write a Firestore notification here: charger plug/unplug
+            // events are transient and would flood the bell panel. The system
+            // status-bar notification from PowerAlertManager is sufficient.
+            SharedPreferences prefs = context.getSharedPreferences(PREFS_POWER, Context.MODE_PRIVATE);
+            prefs.edit()
+                    .putBoolean(KEY_PENDING, false)
+                    .putInt(KEY_BATTERY, batteryPct)
+                    .apply();
+            return;
+        }
+
+        if (!Intent.ACTION_POWER_DISCONNECTED.equals(action)) return;
 
         int batteryPct = readBatteryLevel(context);
         Log.d(TAG, "Power disconnected. Battery: " + batteryPct + "%");
 
-        // 1. System notification
+        // 1. System notification (high-priority, directs user to map)
         PowerAlertManager.postPowerCutNotification(context, batteryPct);
 
         // 2. SharedPreferences flag for onResume() dialog
@@ -54,15 +77,10 @@ public class PowerCutReceiver extends BroadcastReceiver {
                 .putInt(KEY_BATTERY, batteryPct)
                 .apply();
 
-        // 3. Firestore persistence
-        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
-        if (user != null) {
-            String title   = "Power disruption detected";
-            String message = "Charger disconnected. Battery at " + batteryPct
-                    + "%. Find nearby providers?";
-            new NotificationRepository().saveNotification(
-                    user.getUid(), "power_alert", title, message);
-        }
+        // NOTE: We intentionally do NOT write to Firestore here.
+        // Charger-connect/disconnect events fire repeatedly and would flood
+        // the in-app notification bell. The system status-bar notification
+        // from PowerAlertManager is the correct channel for this transient event.
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────

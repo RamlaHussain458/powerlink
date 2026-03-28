@@ -21,6 +21,11 @@ import com.google.firebase.firestore.FirebaseFirestore;
 import java.util.Locale;
 import java.util.UUID;
 
+import androidx.core.util.Pair;
+import com.google.android.material.datepicker.CalendarConstraints;
+import com.google.android.material.datepicker.DateValidatorPointForward;
+import com.google.android.material.datepicker.MaterialDatePicker;
+
 import lk.payhere.androidsdk.PHConstants;
 import lk.payhere.androidsdk.PHMainActivity;
 import lk.payhere.androidsdk.PHResponse;
@@ -51,10 +56,19 @@ public class BookingCheckoutActivity extends AppCompatActivity {
     private String currentOrderId;
 
     // Intent extras keys
-    public static final String EXTRA_EQUIPMENT_NAME = "equipment_name";
-    public static final String EXTRA_PRICE_PER_DAY = "price_per_day";
-    public static final String EXTRA_BOOKING_DATE = "booking_date";
-    public static final String EXTRA_USER_EMAIL = "user_email";
+    public static final String EXTRA_EQUIPMENT_NAME     = "equipment_name";
+    public static final String EXTRA_PRICE_PER_DAY      = "price_per_day";
+    public static final String EXTRA_BOOKING_DATE       = "booking_date";
+    public static final String EXTRA_USER_EMAIL         = "user_email";
+    /** Number of days pre-selected in the cart (optional; defaults to 1). */
+    public static final String EXTRA_NUM_DAYS           = "num_days";
+    /**
+     * When coming from CartActivity, the grand total covers ALL cart items.
+     * BookingCheckoutActivity uses this for PayHere instead of computing its own total.
+     */
+    public static final String EXTRA_CART_GRAND_TOTAL   = "cart_grand_total";
+    /** True when launched from CartActivity (multi-item flow). */
+    public static final String EXTRA_IS_CART_CHECKOUT   = "is_cart_checkout";
 
     // PayHere sandbox credentials — replace with your real merchant credentials
     private static final String PAYHERE_MERCHANT_ID = "***REMOVED***";
@@ -70,7 +84,11 @@ public class BookingCheckoutActivity extends AppCompatActivity {
     private String bookingDate;
     private String userEmail;
     private double pricePerDay;
-    private double totalAmount;
+
+    private int    numberOfDays    = 1;     // user-selectable, min 1
+    private double subtotal        = 0;     // pricePerDay * numberOfDays
+    private double deliveryCharge  = 0;     // flat fee when subtotal < threshold
+    private double totalAmount     = 0;     // subtotal + deliveryCharge
 
     @SuppressLint("SetTextI18n")
     @Override
@@ -102,9 +120,19 @@ public class BookingCheckoutActivity extends AppCompatActivity {
         bookingDate   = getIntent().getStringExtra(EXTRA_BOOKING_DATE);
         userEmail     = getIntent().getStringExtra(EXTRA_USER_EMAIL);
         pricePerDay   = getIntent().getDoubleExtra(EXTRA_PRICE_PER_DAY, 0);
+        numberOfDays  = getIntent().getIntExtra(EXTRA_NUM_DAYS, 1);
 
-        // Simple pricing: 1 day for now (extend to multi-day later)
-        totalAmount = pricePerDay;
+        boolean isCartCheckout = getIntent().getBooleanExtra(EXTRA_IS_CART_CHECKOUT, false);
+        double cartGrandTotal  = getIntent().getDoubleExtra(EXTRA_CART_GRAND_TOTAL, -1);
+
+        // Initial pricing
+        recalculatePricing();
+
+        // When launched from CartActivity the grand total covers ALL cart items.
+        // Override our single-item calculation so PayHere charges the right amount.
+        if (isCartCheckout && cartGrandTotal > 0) {
+            totalAmount = cartGrandTotal;
+        }
 
         // --- Toolbar ---
         setSupportActionBar(binding.toolbar);
@@ -115,9 +143,14 @@ public class BookingCheckoutActivity extends AppCompatActivity {
 
         // --- Summary card ---
         binding.tvEquipmentName.setText(equipmentName);
-        binding.tvBookingDate.setText("Date: " + bookingDate);
-        binding.tvTotalAmount.setText(
-                String.format(Locale.US, "Total: LKR %,.2f", totalAmount));
+        refreshSummaryUI();
+
+        // --- Date-range picker (replaces +/- stepper) ---
+        if (binding.btnDaysDecrease != null) binding.btnDaysDecrease.setVisibility(View.GONE);
+        if (binding.tvDaysCount     != null) binding.tvDaysCount.setVisibility(View.GONE);
+        if (binding.btnDaysIncrease != null) binding.btnDaysIncrease.setVisibility(View.GONE);
+        // tvBookingDate now acts as the "Select dates" chip
+        binding.tvBookingDate.setOnClickListener(v -> openDateRangePicker());
 
         // --- Collapsible shipping section ---
         binding.btnToggleShipping.setOnClickListener(v -> {
@@ -155,10 +188,111 @@ public class BookingCheckoutActivity extends AppCompatActivity {
     }
 
     // -------------------------------------------------------------------------
+    // Multi-day pricing helpers
+    // -------------------------------------------------------------------------
+
+    /**
+     * Recomputes subtotal, deliveryCharge and totalAmount based on
+     * current numberOfDays and pricePerDay.
+     *
+     * Delivery charge rule:
+     *   If subtotal < DELIVERY_FEE_THRESHOLD → add DELIVERY_FEE flat charge.
+     *   Otherwise delivery is free.
+     */
+    private void recalculatePricing() {
+        subtotal = pricePerDay * numberOfDays;
+        deliveryCharge = (subtotal < Constants.DELIVERY_FEE_THRESHOLD)
+                ? Constants.DELIVERY_FEE : 0.0;
+        totalAmount = subtotal + deliveryCharge;
+    }
+
+    /**
+     * Computes the end date (inclusive) by adding (numberOfDays - 1) days
+     * to bookingDate. Returns bookingDate unchanged for a 1-day booking.
+     */
+    private String computeEndDate() {
+        try {
+            java.text.SimpleDateFormat sdf =
+                    new java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US);
+            java.util.Date start = sdf.parse(bookingDate);
+            java.util.Calendar cal = java.util.Calendar.getInstance();
+            cal.setTime(start);
+            cal.add(java.util.Calendar.DAY_OF_YEAR, numberOfDays - 1);
+            return sdf.format(cal.getTime());
+        } catch (Exception e) {
+            return bookingDate; // fallback
+        }
+    }
+
+    /** Refreshes the booking summary card (dates, breakdown, total). */
+    @SuppressLint("SetTextI18n")
+    private void refreshSummaryUI() {
+        String endDate = computeEndDate();
+        if (bookingDate == null || bookingDate.isEmpty()) {
+            binding.tvBookingDate.setText("\uD83D\uDCC5  Tap to select rental dates");
+        } else if (numberOfDays == 1) {
+            binding.tvBookingDate.setText("\uD83D\uDCC5  " + bookingDate + "  \u00b7  1 day");
+        } else {
+            binding.tvBookingDate.setText("\uD83D\uDCC5  " + bookingDate
+                    + "  \u2192  " + endDate + "  \u00b7  " + numberOfDays + " days");
+        }
+        if (binding.tvDaysCount != null) binding.tvDaysCount.setText(String.valueOf(numberOfDays));
+        binding.tvPriceBreakdown.setText(
+                String.format(Locale.US, "LKR %,.2f/day × %d day%s = LKR %,.2f",
+                        pricePerDay, numberOfDays,
+                        numberOfDays == 1 ? "" : "s", subtotal));
+        if (deliveryCharge > 0) {
+            binding.tvDeliveryCharge.setVisibility(View.VISIBLE);
+            binding.tvDeliveryCharge.setText(
+                    String.format(Locale.US, "Delivery: LKR %,.2f", deliveryCharge));
+        } else {
+            binding.tvDeliveryCharge.setVisibility(View.GONE);
+        }
+        binding.tvTotalAmount.setText(
+                String.format(Locale.US, "Total: LKR %,.2f", totalAmount));
+    }
+
+    // -------------------------------------------------------------------------
+    // Date-range picker
+    // -------------------------------------------------------------------------
+
+    private void openDateRangePicker() {
+        CalendarConstraints constraints = new CalendarConstraints.Builder()
+                .setValidator(DateValidatorPointForward.now())
+                .build();
+
+        MaterialDatePicker<Pair<Long, Long>> picker =
+                MaterialDatePicker.Builder.<Pair<Long, Long>>dateRangePicker()
+                        .setTitleText("Select rental period")
+                        .setCalendarConstraints(constraints)
+                        .build();
+
+        picker.addOnPositiveButtonClickListener(selection -> {
+            if (selection.first == null || selection.second == null) return;
+            java.text.SimpleDateFormat sdf =
+                    new java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US);
+            sdf.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
+            bookingDate  = sdf.format(new java.util.Date(selection.first));
+            long diffMs  = selection.second - selection.first;
+            numberOfDays = Math.max(1, (int)(diffMs / (1000L * 60 * 60 * 24)) + 1);
+            recalculatePricing();
+            refreshSummaryUI();
+        });
+
+        picker.show(getSupportFragmentManager(), "CHECKOUT_DATE_RANGE");
+    }
+
+    // -------------------------------------------------------------------------
     // Validation
     // -------------------------------------------------------------------------
 
     private boolean validateShipping() {
+        // Must pick dates before paying
+        if (bookingDate == null || bookingDate.isEmpty()) {
+            Toast.makeText(this, "Please select your rental dates first", Toast.LENGTH_SHORT).show();
+            openDateRangePicker();
+            return false;
+        }
         String name    = binding.etShippingName.getText().toString().trim();
         String email   = binding.etShippingEmail.getText().toString().trim();
         String contact = binding.etShippingContact.getText().toString().trim();
@@ -234,7 +368,27 @@ public class BookingCheckoutActivity extends AppCompatActivity {
     // Save booking to Firestore
     // -------------------------------------------------------------------------
 
+    /**
+     * FIX — Double-booking + date-range picker update.
+     *
+     * Cart flow: return RESULT_OK with payment_order_id + shipping_name.
+     * CartActivity.saveAllBookings() does the single Firestore write.
+     *
+     * Single-item flow: write once here, notify the provider.
+     */
     private void saveBooking(StatusResponse payResponse) {
+        boolean isCartCheckout = getIntent().getBooleanExtra(EXTRA_IS_CART_CHECKOUT, false);
+
+        if (isCartCheckout) {
+            Intent result = new Intent();
+            result.putExtra("payment_order_id", currentOrderId != null ? currentOrderId : "");
+            result.putExtra("shipping_name", binding.etShippingName.getText().toString().trim());
+            setResult(Activity.RESULT_OK, result);
+            finish();
+            return;
+        }
+
+        // Single-item flow only from here
         binding.progressBar.setVisibility(View.VISIBLE);
         binding.btnPayNow.setEnabled(false);
 
@@ -250,18 +404,16 @@ public class BookingCheckoutActivity extends AppCompatActivity {
         details.setUserEmail(userEmail);
         details.setPricePerDay(pricePerDay);
         details.setBookingDate(bookingDate);
-
-        // FIX 1: Payment is already complete — mark as CONFIRMED immediately.
-        // There is no manual provider approval step. The provider's active
-        // bookings count and real-time listener will pick this up instantly.
+        details.setEndDate(computeEndDate());
+        details.setNumberOfDays(numberOfDays);
         details.setStatus(Constants.BOOKING_CONFIRMED);
-
         details.setCreatedAt(Timestamp.now());
         details.setPaymentStatus("PAID");
         details.setPaymentOrderId(currentOrderId != null ? currentOrderId : "");
+        details.setSubtotal(subtotal);
+        details.setDeliveryCharge(deliveryCharge);
         details.setTotalAmount(totalAmount);
 
-        // Shipping address
         BookingDetails.Address shipping = new BookingDetails.Address(
                 binding.etShippingName.getText().toString().trim(),
                 binding.etShippingEmail.getText().toString().trim(),
@@ -273,7 +425,6 @@ public class BookingCheckoutActivity extends AppCompatActivity {
         );
         details.setShippingAddress(shipping);
 
-        // Billing address (only if different)
         if (!binding.checkSameAsShipping.isChecked()) {
             BookingDetails.Address billing = new BookingDetails.Address(
                     binding.etBillingName.getText().toString().trim(),
@@ -287,17 +438,27 @@ public class BookingCheckoutActivity extends AppCompatActivity {
             details.setBillingAddress(billing);
         }
 
-        // Write to Firestore
         db.collection(Constants.COLLECTION_BOOKINGS)
                 .document(bookingId)
                 .set(details)
                 .addOnSuccessListener(unused -> {
+                    String customerName = binding.etShippingName.getText().toString().trim();
+                    String notifMsg = "New booking from " + customerName
+                            + " (" + userEmail + ")"
+                            + "\nEquipment: " + equipmentName
+                            + "\nDate: " + bookingDate
+                            + (numberOfDays > 1 ? " \u00b7 " + numberOfDays + " days" : "");
+                    saveProviderNotification(providerId, "New Booking", notifMsg);
+
                     binding.progressBar.setVisibility(View.GONE);
                     Toast.makeText(this,
                             "Booking confirmed! The provider will deliver your equipment.",
                             Toast.LENGTH_LONG).show();
                     setResult(Activity.RESULT_OK);
-                    finish();
+                    // Auto-finish after 1.5 s — avoids the PayHere "Done" button
+                    // being obscured by the system navigation bar
+                    new android.os.Handler(android.os.Looper.getMainLooper())
+                            .postDelayed(this::finish, 1500);
                 })
                 .addOnFailureListener(e -> {
                     binding.progressBar.setVisibility(View.GONE);
@@ -312,5 +473,31 @@ public class BookingCheckoutActivity extends AppCompatActivity {
     public boolean onSupportNavigateUp() {
         finish();
         return true;
+    }
+
+    // -------------------------------------------------------------------------
+    // Provider bell notification
+    // -------------------------------------------------------------------------
+
+    /**
+     * Writes a notification document to providers/{providerId}/notifications/
+     * so only the provider's bell panel shows the new booking alert.
+     */
+    private void saveProviderNotification(String providerId, String title, String message) {
+        if (providerId == null || providerId.isEmpty()) return;
+        String docId = db.collection("providers").document(providerId)
+                .collection("notifications").document().getId();
+        java.util.Map<String, Object> data = new java.util.HashMap<>();
+        data.put("notificationId", docId);
+        data.put("type",           "booking");
+        data.put("title",          title);
+        data.put("message",        message);
+        data.put("read",           false);
+        data.put("createdAt",      Timestamp.now());
+        db.collection("providers").document(providerId)
+                .collection("notifications").document(docId)
+                .set(data)
+                .addOnFailureListener(e ->
+                        android.util.Log.e("BookingCheckout", "saveProviderNotification failed", e));
     }
 }
