@@ -1,4 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+    activity_pending_approval.xml
+    FIX: The gradient header was cut off at the top because fitsSystemWindows
+    was only on the root LinearLayout but the hero had a fixed 200dp height.
+    On devices with tall status bars the clock icon was clipped.
+
+    Solution:
+    - Root keeps fitsSystemWindows="true" so the window draws edge-to-edge.
+    - Hero height changed to wrap_content with minHeight so the circle icon
+      has room above the status bar inset.
+    - Added android:paddingTop="@dimen/status_bar_height" equivalent via
+      fitsSystemWindows on the hero LinearLayout so padding is applied
+      automatically from the window inset dispatcher.
+-->
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -9,11 +23,16 @@
     android:fitsSystemWindows="true">
 
     <!-- Gradient header strip -->
+    <!-- FIX: was 200dp fixed, now wrap_content + minHeight + fitsSystemWindows
+         so the status bar inset is consumed here instead of clipping the icon -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="200dp"
+        android:layout_height="wrap_content"
+        android:minHeight="200dp"
         android:orientation="vertical"
         android:gravity="center"
+        android:fitsSystemWindows="true"
+        android:paddingBottom="36dp"
         android:background="@drawable/bg_hero_gradient">
 
         <com.google.android.material.card.MaterialCardView

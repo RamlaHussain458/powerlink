@@ -29,6 +29,9 @@ import lk.ramla.powerlink.ui.splash.SplashActivity;
  *     This feeds the bell-icon panel (NotificationsActivity) so users can review
  *     notification history even after swiping the system notification away.
  *
+ *   • FIX: setSmallIcon changed from ic_bookings → ic_logo so the app's own
+ *     logo appears in the status bar / notification shade when a push arrives.
+ *
  * Role-based filtering logic unchanged — provider notifications are silently
  * dropped when the current account is a user and vice versa.
  */
@@ -153,7 +156,9 @@ public class PowerLinkMessagingService extends FirebaseMessagingService {
         PendingIntent pendingIntent = PendingIntent.getActivity(this, 0, intent, flags);
 
         NotificationCompat.Builder builder = new NotificationCompat.Builder(this, CHANNEL_ID)
-                .setSmallIcon(R.drawable.ic_bookings)
+                // FIX: was R.drawable.ic_bookings — now R.drawable.ic_logo so the
+                // app's own logo shows in the status bar when the notification pops.
+                .setSmallIcon(R.drawable.ic_logo)
                 .setContentTitle(title)
                 .setContentText(body)
                 .setStyle(new NotificationCompat.BigTextStyle().bigText(body))

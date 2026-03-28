@@ -29,18 +29,37 @@
                 app:navigationIcon="@drawable/ic_menu"
                 app:navigationIconTint="@color/md_theme_onPrimary">
 
-                <!-- Bell icon for provider notifications -->
-                <ImageButton
-                    android:id="@+id/btn_notifications"
+                <!-- Bell icon for provider notifications + unread badge -->
+                <FrameLayout
                     android:layout_width="40dp"
                     android:layout_height="40dp"
                     android:layout_gravity="end"
-                    android:layout_marginEnd="8dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:padding="8dp"
-                    android:src="@drawable/ic_notifications"
-                    app:tint="@color/md_theme_onPrimary"
-                    android:contentDescription="Notifications"/>
+                    android:layout_marginEnd="8dp">
+
+                    <ImageButton
+                        android:id="@+id/btn_notifications"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:padding="8dp"
+                        android:src="@drawable/ic_notifications"
+                        app:tint="@color/md_theme_onPrimary"
+                        android:contentDescription="Notifications"/>
+
+                    <!-- Red dot badge — shown when there are unread notifications -->
+                    <TextView
+                        android:id="@+id/tv_bell_badge"
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_gravity="top|end"
+                        android:background="@drawable/bg_badge_circle"
+                        android:gravity="center"
+                        android:textColor="#FFFFFF"
+                        android:textSize="9sp"
+                        android:textStyle="bold"
+                        android:visibility="gone"/>
+
+                </FrameLayout>
 
             </androidx.appcompat.widget.Toolbar>
         </com.google.android.material.appbar.AppBarLayout>
@@ -112,18 +131,18 @@
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
 
-                    <!-- Stats Row -->
+                    <!-- Stats Row: Equipment + Active Bookings side by side -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="horizontal"
-                        android:layout_marginBottom="20dp">
+                        android:layout_marginBottom="10dp">
 
                         <com.google.android.material.card.MaterialCardView
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:layout_marginEnd="8dp"
+                            android:layout_marginEnd="6dp"
                             app:cardBackgroundColor="@color/md_theme_surfaceContainerHigh"
                             app:cardCornerRadius="12dp"
                             app:cardElevation="0dp">
@@ -161,13 +180,13 @@
                             </LinearLayout>
                         </com.google.android.material.card.MaterialCardView>
 
-                        <!-- FIX 4: Active Bookings card is now tappable — opens bookings list -->
+                        <!-- Active Bookings card (tappable → opens bookings tab) -->
                         <com.google.android.material.card.MaterialCardView
                             android:id="@+id/card_active_bookings"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:layout_marginStart="8dp"
+                            android:layout_marginStart="6dp"
                             android:clickable="true"
                             android:focusable="true"
                             android:foreground="?attr/selectableItemBackground"
@@ -208,6 +227,110 @@
                             </LinearLayout>
                         </com.google.android.material.card.MaterialCardView>
                     </LinearLayout>
+
+                    <!-- Rating card — full width below, updates live -->
+                    <com.google.android.material.card.MaterialCardView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="20dp"
+                        app:cardBackgroundColor="@color/md_theme_surfaceContainerHigh"
+                        app:cardCornerRadius="12dp"
+                        app:cardElevation="0dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:padding="16dp">
+
+                            <!-- Top row: label + numeric score -->
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:orientation="horizontal"
+                                android:gravity="center_vertical"
+                                android:layout_marginBottom="10dp">
+
+                                <TextView
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:text="Provider Rating"
+                                    android:textSize="12sp"
+                                    android:textStyle="bold"
+                                    android:textColor="@color/md_theme_onSurface"/>
+
+                                <TextView
+                                    android:id="@+id/tv_dashboard_rating"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="—"
+                                    android:textSize="20sp"
+                                    android:textStyle="bold"
+                                    android:textColor="@color/md_theme_secondary"/>
+                            </LinearLayout>
+
+                            <!-- 5-Star row -->
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:orientation="horizontal"
+                                android:gravity="center_vertical">
+
+                                <ImageView
+                                    android:id="@+id/iv_star1"
+                                    android:layout_width="28dp"
+                                    android:layout_height="28dp"
+                                    android:src="@drawable/ic_star"
+                                    android:layout_marginEnd="4dp"
+                                    android:contentDescription="star 1"/>
+
+                                <ImageView
+                                    android:id="@+id/iv_star2"
+                                    android:layout_width="28dp"
+                                    android:layout_height="28dp"
+                                    android:src="@drawable/ic_star"
+                                    android:layout_marginEnd="4dp"
+                                    android:contentDescription="star 2"/>
+
+                                <ImageView
+                                    android:id="@+id/iv_star3"
+                                    android:layout_width="28dp"
+                                    android:layout_height="28dp"
+                                    android:src="@drawable/ic_star"
+                                    android:layout_marginEnd="4dp"
+                                    android:contentDescription="star 3"/>
+
+                                <ImageView
+                                    android:id="@+id/iv_star4"
+                                    android:layout_width="28dp"
+                                    android:layout_height="28dp"
+                                    android:src="@drawable/ic_star"
+                                    android:layout_marginEnd="4dp"
+                                    android:contentDescription="star 4"/>
+
+                                <ImageView
+                                    android:id="@+id/iv_star5"
+                                    android:layout_width="28dp"
+                                    android:layout_height="28dp"
+                                    android:src="@drawable/ic_star"
+                                    android:contentDescription="star 5"/>
+
+                                <View
+                                    android:layout_width="0dp"
+                                    android:layout_height="1dp"
+                                    android:layout_weight="1"/>
+
+                                <TextView
+                                    android:id="@+id/tv_rating_count"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:textSize="12sp"
+                                    android:textColor="@color/md_theme_onSurfaceVariant"/>
+                            </LinearLayout>
+
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btn_go_add_equipment"

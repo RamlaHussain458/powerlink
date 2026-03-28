@@ -140,9 +140,15 @@ public class ProviderDetailActivity extends AppCompatActivity {
                 binding.tvProviderName.setText(providerName);
                 binding.collapsingToolbar.setTitle(providerName);
                 binding.tvProviderLocation.setText(p.getLocation());
-                binding.ratingBar.setRating(p.getRating());
-                binding.tvRating.setText(
-                        String.format(Locale.getDefault(), "%.1f", p.getRating()));
+                // Only show a meaningful rating if at least one user has rated
+                if (p.getTotalRatings() > 0) {
+                    binding.ratingBar.setRating(p.getRating());
+                    binding.tvRating.setText(
+                            String.format(Locale.getDefault(), "%.1f (%d)", p.getRating(), p.getTotalRatings()));
+                } else {
+                    binding.ratingBar.setRating(0);
+                    binding.tvRating.setText("No ratings yet");
+                }
 
                 // Store coordinates for directions button
                 providerLat     = p.getLatitude();
@@ -165,10 +171,14 @@ public class ProviderDetailActivity extends AppCompatActivity {
                     binding.btnCallProvider.setVisibility(View.GONE);
                 }
 
-                // ── Directions button ─────────────────────────────────────
+                // ── View on Map button ────────────────────────────────────
+                // Shows the provider's pin on the map so the user can see
+                // where they are located before booking. Turn-by-turn
+                // directions live on the Provider Dashboard (delivery flow).
                 if (hasLocation) {
                     binding.btnDirections.setVisibility(View.VISIBLE);
-                    binding.btnDirections.setOnClickListener(v -> openDirections());
+                    binding.btnDirections.setText("View on Map");
+                    binding.btnDirections.setOnClickListener(v -> openProviderOnMap());
                 } else {
                     binding.btnDirections.setVisibility(View.GONE);
                 }
@@ -317,9 +327,13 @@ public class ProviderDetailActivity extends AppCompatActivity {
         checkoutLauncher.launch(intent);
     }
 
-    // ── Directions ────────────────────────────────────────────────────────
+    // ── View on Map ───────────────────────────────────────────────────────
+    // Opens the providers map focused on this provider's pin.
+    // The user can see where the provider is located (useful before booking).
+    // Turn-by-turn directions are NOT shown here — they live on the
+    // Provider Dashboard, where the provider navigates TO the customer.
 
-    private void openDirections() {
+    private void openProviderOnMap() {
         if (providerLat == 0.0 && providerLng == 0.0 && providerAddress.isEmpty()) {
             Toast.makeText(this, "Location not available for this provider",
                     Toast.LENGTH_SHORT).show();
