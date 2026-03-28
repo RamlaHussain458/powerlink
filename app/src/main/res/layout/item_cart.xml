@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    item_cart.xml — Redesigned cart item card.
+    item_cart.xml — Cart item card with per-item days stepper.
 
-    Design:
-    • Matches the app's existing card style (surfaceContainerHigh bg, 16dp corner, 0dp elevation + stroke)
-    • Left accent strip in primary color for visual interest
-    • Icon-only remove button (trash icon) in error color — no plain text "Remove"
-    • Date row uses ic_calendar (theme-aware ?attr/colorPrimary fill) — visible in both light/dark
-    • Price chip styled with primaryContainer background
+    Each card shows:
+      • Equipment name + remove button
+      • Provider name
+      • Price/day chip
+      • Date picker row (tap → calendar)
+      • Days stepper  (− / count / +)
+      • Subtotal line (Rs. X/day × N days = Rs. Y)
 -->
 <com.google.android.material.card.MaterialCardView
     xmlns:android="http://schemas.android.com/apk/res/android"
@@ -41,7 +42,7 @@
             android:orientation="vertical"
             android:padding="14dp">
 
-            <!-- Row 1: Name + Remove icon -->
+            <!-- Row 1: Name + Remove -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -59,14 +60,13 @@
                     android:maxLines="2"
                     android:ellipsize="end"/>
 
-                <!-- Icon-only remove button -->
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_remove_cart"
                     style="@style/Widget.Material3.Button.IconButton"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
                     android:contentDescription="Remove item"
-                    app:icon="@drawable/ic_remove_item"
+                    app:icon="@drawable/ic_delete"
                     app:iconTint="@color/md_theme_error"
                     app:iconSize="20dp"/>
             </LinearLayout>
@@ -108,7 +108,7 @@
                 android:textStyle="bold"
                 android:textColor="@color/md_theme_onPrimaryContainer"/>
 
-            <!-- Row 4: Date picker row -->
+            <!-- Row 4: Date picker -->
             <LinearLayout
                 android:id="@+id/tv_cart_date"
                 android:layout_width="match_parent"
@@ -133,10 +133,73 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
-                    android:text="Tap to select booking date"
+                    android:text="Tap to select start date"
                     android:textSize="13sp"
                     android:textColor="@color/md_theme_primary"/>
             </LinearLayout>
+
+            <!-- Row 5: Days stepper -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_marginTop="10dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Number of days"
+                    android:textSize="13sp"
+                    android:textColor="@color/md_theme_onSurface"/>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_days_decrease"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:text="−"
+                    android:textSize="16sp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:paddingStart="0dp"
+                    android:paddingEnd="0dp"
+                    app:cornerRadius="8dp"/>
+
+                <TextView
+                    android:id="@+id/tv_days_count"
+                    android:layout_width="36dp"
+                    android:layout_height="wrap_content"
+                    android:text="1"
+                    android:textSize="16sp"
+                    android:textStyle="bold"
+                    android:gravity="center"
+                    android:textColor="@color/md_theme_primary"/>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_days_increase"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:text="+"
+                    android:textSize="16sp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:paddingStart="0dp"
+                    android:paddingEnd="0dp"
+                    app:cornerRadius="8dp"/>
+            </LinearLayout>
+
+            <!-- Row 6: Subtotal for this item -->
+            <TextView
+                android:id="@+id/tv_item_subtotal"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:textSize="12sp"
+                android:textColor="@color/md_theme_onSurfaceVariant"
+                android:text="Rs. 0.00 × 1 day = Rs. 0.00"/>
 
         </LinearLayout>
     </LinearLayout>

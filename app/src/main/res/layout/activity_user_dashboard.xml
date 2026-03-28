@@ -16,8 +16,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:fitsSystemWindows="true"
-            android:backgroundTint="@color/md_theme_primary"
-            >
+            app:liftOnScroll="true">
 
             <!-- Toolbar wrapped in a RelativeLayout so we can overlay the bell badge -->
             <RelativeLayout
@@ -28,10 +27,8 @@
                     android:id="@+id/toolbar"
                     android:layout_width="match_parent"
                     android:layout_height="?attr/actionBarSize"
-                    app:title="PowerLink"
-                    app:titleTextColor="@color/md_theme_onPrimary"
-                    app:navigationIcon="@drawable/ic_menu"
-                    app:navigationIconTint="@color/md_theme_onPrimary"/>
+                    app:title=""
+                    app:navigationIcon="@drawable/ic_menu"/>
 
                 <!-- Bell icon + unread badge — pinned to the right of the toolbar -->
                 <FrameLayout
@@ -49,7 +46,7 @@
                         android:src="@drawable/ic_notifications"
                         android:contentDescription="Notifications"
                         android:padding="2dp"
-                        app:tint="@color/md_theme_onPrimary"/>
+/>
 
                     <!-- Unread count badge — hidden when zero -->
                     <TextView

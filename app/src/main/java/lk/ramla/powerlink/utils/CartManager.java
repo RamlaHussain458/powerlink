@@ -8,13 +8,9 @@ import lk.ramla.powerlink.model.CartItem;
 /**
  * CartManager — singleton in-memory cart store.
  *
- * Keeps the list of CartItems across Activities for the lifetime of the
- * app process. Call CartManager.getInstance() from any context.
- *
- * Usage:
- *   CartManager.getInstance().addItem(cartItem);
- *   int count = CartManager.getInstance().getItemCount();
- *   CartManager.getInstance().clear();
+ * Grand total = sum of each item's (pricePerDay × numberOfDays) + one flat
+ * delivery charge if that subtotal is below the threshold.
+ * Delivery is charged once per order, not per item.
  */
 public class CartManager {
 
@@ -22,7 +18,6 @@ public class CartManager {
 
     private final List<CartItem> items = new ArrayList<>();
 
-    /** Listeners that are notified whenever the cart changes (add / remove / clear). */
     public interface CartChangeListener {
         void onCartChanged(int itemCount);
     }
@@ -36,9 +31,7 @@ public class CartManager {
         return instance;
     }
 
-    // -------------------------------------------------------------------------
-    // Listener management
-    // -------------------------------------------------------------------------
+    // ── Listener management ───────────────────────────────────────────────
 
     public void addChangeListener(CartChangeListener listener) {
         if (!listeners.contains(listener)) listeners.add(listener);
@@ -53,16 +46,14 @@ public class CartManager {
         for (CartChangeListener l : listeners) l.onCartChanged(count);
     }
 
-    // -------------------------------------------------------------------------
-    // Cart operations
-    // -------------------------------------------------------------------------
+    // ── Cart operations ───────────────────────────────────────────────────
 
-    /** Add an item. Returns false if the same equipment already exists in the cart. */
+    /** Add an item. Returns false if the same equipment already exists. */
     public boolean addItem(CartItem item) {
         for (CartItem existing : items) {
             if (existing.getEquipment().getEquipmentId()
                     .equals(item.getEquipment().getEquipmentId())) {
-                return false;   // already in cart
+                return false;
             }
         }
         items.add(item);
@@ -82,18 +73,34 @@ public class CartManager {
         notifyChanged();
     }
 
-    // -------------------------------------------------------------------------
-    // Queries
-    // -------------------------------------------------------------------------
+    // ── Queries ───────────────────────────────────────────────────────────
 
-    public List<CartItem> getItems()    { return items; }
-    public int  getItemCount()          { return items.size(); }
-    public boolean isEmpty()            { return items.isEmpty(); }
+    public List<CartItem> getItems()  { return items; }
+    public int  getItemCount()        { return items.size(); }
+    public boolean isEmpty()          { return items.isEmpty(); }
 
-    public double grandTotal() {
+    /**
+     * Sum of all items' subtotals (pricePerDay × numberOfDays).
+     * Does NOT include delivery charge — use grandTotal() for the payable amount.
+     */
+    public double itemsSubtotal() {
         double total = 0;
-        for (CartItem item : items) total += item.totalPrice();
+        for (CartItem item : items) total += item.subtotal();
         return total;
+    }
+
+    /**
+     * Flat delivery charge: LKR 350 when itemsSubtotal < LKR 2000, else free.
+     * Charged once per order regardless of number of items.
+     */
+    public double deliveryCharge() {
+        return (itemsSubtotal() < Constants.DELIVERY_FEE_THRESHOLD)
+                ? Constants.DELIVERY_FEE : 0.0;
+    }
+
+    /** Total amount the user will pay = itemsSubtotal + deliveryCharge. */
+    public double grandTotal() {
+        return itemsSubtotal() + deliveryCharge();
     }
 
     public boolean containsEquipment(String equipmentId) {

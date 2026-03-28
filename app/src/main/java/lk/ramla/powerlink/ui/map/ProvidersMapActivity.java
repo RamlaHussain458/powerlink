@@ -6,6 +6,9 @@ import android.view.View;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.google.android.gms.maps.CameraUpdateFactory;
@@ -62,6 +65,7 @@ public class ProvidersMapActivity extends AppCompatActivity implements OnMapRead
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         binding = ActivityProvidersMapBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
@@ -99,6 +103,15 @@ public class ProvidersMapActivity extends AppCompatActivity implements OnMapRead
         map.getUiSettings().setMapToolbarEnabled(false);
         map.getUiSettings().setCompassEnabled(true);
         map.moveCamera(CameraUpdateFactory.newLatLngZoom(SRI_LANKA, ZOOM_COUNTRY));
+
+        // Push zoom controls and compass above the system navigation bar
+        ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (v, insets) -> {
+            int navBottom = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom;
+            // Extra 16dp buffer so the − button never clips the nav bar
+            int padding = navBottom + (int)(16 * getResources().getDisplayMetrics().density);
+            map.setPadding(0, 0, 0, padding);
+            return insets;
+        });
 
         map.setOnMarkerClickListener(marker -> {
             String providerId = (String) marker.getTag();

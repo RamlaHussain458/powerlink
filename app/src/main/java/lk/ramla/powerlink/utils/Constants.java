@@ -13,6 +13,11 @@ public class Constants {
     public static final String ROLE_USER = "user";
     public static final String ROLE_PROVIDER = "provider";
 
+    /** Minimum order subtotal (LKR) below which a delivery fee is added. */
+    public static final double DELIVERY_FEE_THRESHOLD = 2000.0;
+    /** Flat delivery fee applied when order total is below the threshold. */
+    public static final double DELIVERY_FEE           = 350.0;
+
     public static final String BOOKING_PENDING   = "pending";
     public static final String BOOKING_CONFIRMED = "confirmed";
     public static final String BOOKING_CANCELLED = "cancelled";
