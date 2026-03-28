@@ -1,5 +1,6 @@
 package lk.ramla.powerlink.adapter;
 
+import android.content.Intent;
 import android.graphics.Color;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -104,11 +105,27 @@ public class ProviderBookingAdapter
             b.chipStatus.setText(status != null ? capitalize(status) : "Pending");
             applyStatusColor(status);
 
-            // ── Mark Delivered button ─────────────────────────────────────
+            // ── Mark Delivered button + Directions button ────────────────
             boolean showDeliverBtn = Constants.BOOKING_CONFIRMED.equals(status);
-            b.btnMarkDelivered.setVisibility(showDeliverBtn ? View.VISIBLE : View.GONE);
+            b.layoutActionButtons.setVisibility(showDeliverBtn ? View.VISIBLE : View.GONE);
+
             if (showDeliverBtn) {
                 b.btnMarkDelivered.setOnClickListener(v -> deliverListener.onDeliver(booking));
+
+                String deliveryAddr = booking.getDeliveryAddress();
+                String label = booking.getUserEmail() != null
+                        ? "Customer: " + booking.getUserEmail() : "Customer Location";
+
+                b.btnGetDirections.setOnClickListener(v -> {
+                    Intent intent = new Intent(v.getContext(),
+                            lk.ramla.powerlink.ui.map.ProvidersMapActivity.class);
+                    intent.putExtra(lk.ramla.powerlink.ui.map.ProvidersMapActivity.EXTRA_MODE,
+                            lk.ramla.powerlink.ui.map.ProvidersMapActivity.MODE_DELIVERY);
+                    intent.putExtra(lk.ramla.powerlink.ui.map.ProvidersMapActivity.EXTRA_DEST_ADDRESS,
+                            deliveryAddr != null ? deliveryAddr : "");
+                    intent.putExtra(lk.ramla.powerlink.ui.map.ProvidersMapActivity.EXTRA_DEST_LABEL, label);
+                    v.getContext().startActivity(intent);
+                });
             }
         }
 

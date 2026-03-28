@@ -34,6 +34,10 @@ public class BookingDetails {
     private Address shippingAddress;
     private Address billingAddress;  // null when same as shipping
 
+    // Single-line formatted delivery address — denormalised for provider navigation.
+    // Mirrors Booking.deliveryAddress so both collections stay in sync.
+    private String deliveryAddress;
+
     public BookingDetails() {}
 
     // ---------- nested Address ----------
@@ -136,4 +140,7 @@ public class BookingDetails {
 
     public Address getBillingAddress()      { return billingAddress; }
     public void setBillingAddress(Address v) { this.billingAddress = v; }
+
+    public String getDeliveryAddress()         { return deliveryAddress; }
+    public void   setDeliveryAddress(String v) { this.deliveryAddress = v; }
 }

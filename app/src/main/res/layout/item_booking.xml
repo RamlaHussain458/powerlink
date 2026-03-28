@@ -128,5 +128,66 @@
             app:cornerRadius="8dp"
             android:visibility="gone"/>
 
+        <!-- Rating section — hidden until booking status = delivered / completed.
+             Showing 0.0 with empty stars before delivery looks bad and is meaningless.
+             BookingAdapter shows this group only after the provider marks delivered. -->
+        <LinearLayout
+            android:id="@+id/layout_rating"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:layout_marginTop="12dp"
+            android:background="@color/md_theme_surfaceContainerHighest"
+            android:padding="12dp"
+            android:visibility="gone">
+
+            <!-- Divider -->
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="@color/md_theme_outlineVariant"
+                android:layout_marginBottom="10dp"/>
+
+            <TextView
+                android:id="@+id/tv_rating_label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Rate your experience"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:textColor="@color/md_theme_onSurface"
+                android:layout_marginBottom="6dp"/>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+
+                <RatingBar
+                    android:id="@+id/rating_bar"
+                    style="?android:attr/ratingBarStyleSmall"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:numStars="5"
+                    android:stepSize="1"
+                    android:rating="0"
+                    android:progressTint="@color/md_theme_primary"
+                    android:secondaryProgressTint="@color/md_theme_outlineVariant"/>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_submit_rating"
+                    style="@style/Widget.Material3.Button.TonalButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:layout_marginStart="12dp"
+                    android:text="Submit"
+                    android:textSize="12sp"
+                    app:cornerRadius="8dp"
+                    android:visibility="gone"/>
+
+            </LinearLayout>
+        </LinearLayout>
+
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

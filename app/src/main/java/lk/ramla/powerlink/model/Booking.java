@@ -18,6 +18,11 @@ public class Booking {
     private String status;        // pending, confirmed, cancelled, completed, delivered
     private Timestamp createdAt;
 
+    // Denormalised delivery address — copied from BookingDetails.shippingAddress at checkout.
+    // Stored as a single formatted string so ProviderBookingAdapter can open Google Maps
+    // navigation without a second Firestore fetch.
+    private String deliveryAddress; // e.g. "123 Main St, Colombo, 00100"
+
     public Booking() {}
 
     public Booking(String bookingId, String userId, String providerId, String equipmentId,
@@ -76,4 +81,7 @@ public class Booking {
 
     public Timestamp getCreatedAt()           { return createdAt; }
     public void      setCreatedAt(Timestamp v){ this.createdAt = v; }
+
+    public String getDeliveryAddress()                  { return deliveryAddress; }
+    public void   setDeliveryAddress(String v)          { this.deliveryAddress = v; }
 }

@@ -34,24 +34,25 @@ public class BookingDatabaseHelper extends SQLiteOpenHelper {
 
     private static final String TAG      = "BookingDB";
     private static final String DB_NAME  = "powerlink_bookings.db";
-    private static final int    DB_VER   = 1;
+    private static final int    DB_VER   = 2;
 
     // ── Table & columns ───────────────────────────────────────────────────
-    public static final String TABLE_BOOKINGS   = "bookings";
-    public static final String COL_ID           = "booking_id";
-    public static final String COL_USER_ID      = "user_id";
-    public static final String COL_PROVIDER_ID  = "provider_id";
-    public static final String COL_EQUIP_ID     = "equipment_id";
-    public static final String COL_EQUIP_NAME   = "equipment_name";
-    public static final String COL_PROVIDER_NAME= "provider_name";
-    public static final String COL_USER_EMAIL   = "user_email";
-    public static final String COL_PRICE_DAY    = "price_per_day";
-    public static final String COL_START_DATE   = "booking_date";
-    public static final String COL_END_DATE     = "end_date";
-    public static final String COL_NUM_DAYS     = "num_days";
-    public static final String COL_TOTAL        = "total_amount";
-    public static final String COL_STATUS       = "status";
-    public static final String COL_CREATED_AT   = "created_at_ms";
+    public static final String TABLE_BOOKINGS    = "bookings";
+    public static final String COL_ID            = "booking_id";
+    public static final String COL_USER_ID       = "user_id";
+    public static final String COL_PROVIDER_ID   = "provider_id";
+    public static final String COL_EQUIP_ID      = "equipment_id";
+    public static final String COL_EQUIP_NAME    = "equipment_name";
+    public static final String COL_PROVIDER_NAME = "provider_name";
+    public static final String COL_USER_EMAIL    = "user_email";
+    public static final String COL_PRICE_DAY     = "price_per_day";
+    public static final String COL_START_DATE    = "booking_date";
+    public static final String COL_END_DATE      = "end_date";
+    public static final String COL_NUM_DAYS      = "num_days";
+    public static final String COL_TOTAL         = "total_amount";
+    public static final String COL_STATUS        = "status";
+    public static final String COL_CREATED_AT    = "created_at_ms";
+    public static final String COL_DELIVERY_ADDR = "delivery_address";
 
     private static final String CREATE_TABLE =
         "CREATE TABLE " + TABLE_BOOKINGS + " (" +
@@ -68,7 +69,8 @@ public class BookingDatabaseHelper extends SQLiteOpenHelper {
         COL_NUM_DAYS      + " INTEGER DEFAULT 1, " +
         COL_TOTAL         + " REAL DEFAULT 0, " +
         COL_STATUS        + " TEXT DEFAULT 'pending', " +
-        COL_CREATED_AT    + " INTEGER DEFAULT 0" +
+        COL_CREATED_AT    + " INTEGER DEFAULT 0, " +
+        COL_DELIVERY_ADDR + " TEXT DEFAULT ''" +
         ")";
 
     // ── Singleton ─────────────────────────────────────────────────────────
@@ -218,6 +220,7 @@ public class BookingDatabaseHelper extends SQLiteOpenHelper {
         cv.put(COL_STATUS,        b.getStatus()        != null ? b.getStatus()       : "pending");
         long ts = (b.getCreatedAt() != null) ? b.getCreatedAt().toDate().getTime() : 0L;
         cv.put(COL_CREATED_AT,    ts);
+        cv.put(COL_DELIVERY_ADDR, b.getDeliveryAddress() != null ? b.getDeliveryAddress() : "");
         return cv;
     }
 
@@ -236,6 +239,8 @@ public class BookingDatabaseHelper extends SQLiteOpenHelper {
         b.setNumberOfDays(c.getInt   (c.getColumnIndexOrThrow(COL_NUM_DAYS)));
         b.setTotalAmount (c.getDouble(c.getColumnIndexOrThrow(COL_TOTAL)));
         b.setStatus      (c.getString(c.getColumnIndexOrThrow(COL_STATUS)));
+        int daIdx = c.getColumnIndex(COL_DELIVERY_ADDR);
+        if (daIdx != -1) b.setDeliveryAddress(c.getString(daIdx));
         return b;
     }
 }

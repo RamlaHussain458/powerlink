@@ -20,6 +20,9 @@ import com.google.android.gms.auth.api.signin.GoogleSignInOptions;
 import com.google.android.gms.common.api.ApiException;
 import com.google.android.gms.tasks.Task;
 import com.google.firebase.auth.GoogleAuthProvider;
+
+import java.util.regex.Pattern;
+
 import lk.ramla.powerlink.R;
 import lk.ramla.powerlink.databinding.ActivityLoginBinding;
 import lk.ramla.powerlink.ui.common.PendingApprovalActivity;
@@ -29,6 +32,14 @@ import lk.ramla.powerlink.ui.user.UserDashboardActivity;
 import lk.ramla.powerlink.viewmodel.AuthViewModel;
 
 public class LoginActivity extends AppCompatActivity {
+
+    // RFC 5322 simplified — covers all realistic email formats
+    private static final Pattern EMAIL_PATTERN = Pattern.compile(
+            "^[a-zA-Z0-9._%+\\-]+@[a-zA-Z0-9.\\-]+\\.[a-zA-Z]{2,}$"
+    );
+
+    // Minimum 6 chars — matches Firebase's own minimum requirement
+    private static final int PASSWORD_MIN_LENGTH = 6;
 
     private ActivityLoginBinding binding;
     private AuthViewModel authViewModel;
@@ -67,15 +78,17 @@ public class LoginActivity extends AppCompatActivity {
     }
 
     private void setupClickListeners() {
+        // Clear errors as the user types so they get instant feedback
+        binding.etEmail.addTextChangedListener(new SimpleTextWatcher(() ->
+                binding.tilEmail.setError(null)));
+        binding.etPassword.addTextChangedListener(new SimpleTextWatcher(() ->
+                binding.tilPassword.setError(null)));
+
         binding.btnLogin.setOnClickListener(v -> {
-            String email = binding.etEmail.getText().toString().trim();
-            String password = binding.etPassword.getText().toString().trim();
+            String email    = binding.etEmail.getText().toString().trim();
+            String password = binding.etPassword.getText().toString();   // don't trim passwords
             if (validateInputs(email, password)) {
                 setLoading(true);
-                // Do NOT call signOutSilently here — Firebase signInWithEmailAndPassword
-                // always performs a fresh network auth regardless of current session state.
-                // Calling signOut first was actually CAUSING the invalid credential error
-                // by invalidating the token cache mid-flight on some devices.
                 authViewModel.login(email, password);
             }
         });
@@ -100,8 +113,6 @@ public class LoginActivity extends AppCompatActivity {
             if (resource.isSuccess() && resource.data != null) {
                 authViewModel.determineRole(resource.data.getUid());
             } else if (resource.isError()) {
-                // Show the raw Firebase message — it's accurate and more useful than
-                // a generic override that can mask real problems like wrong password.
                 Toast.makeText(this,
                         resource.message != null ? resource.message : "Login failed",
                         Toast.LENGTH_LONG).show();
@@ -165,8 +176,8 @@ public class LoginActivity extends AppCompatActivity {
             String status = role.split(":")[1];
             switch (status) {
                 case "approved":  intent = new Intent(this, ProviderDashboardActivity.class); break;
-                case "pending":   intent = new Intent(this, PendingApprovalActivity.class); break;
-                case "suspended": intent = new Intent(this, SuspendedActivity.class); break;
+                case "pending":   intent = new Intent(this, PendingApprovalActivity.class);   break;
+                case "suspended": intent = new Intent(this, SuspendedActivity.class);         break;
                 default:
                     Toast.makeText(this, "Unrecognised account status: " + status, Toast.LENGTH_LONG).show();
                     return;
@@ -179,12 +190,34 @@ public class LoginActivity extends AppCompatActivity {
         finish();
     }
 
+    // ── Validation ────────────────────────────────────────────────────────────
+
     private boolean validateInputs(String email, String password) {
-        if (email.isEmpty()) { binding.tilEmail.setError("Email is required"); return false; }
-        if (password.isEmpty()) { binding.tilPassword.setError("Password is required"); return false; }
-        binding.tilEmail.setError(null);
-        binding.tilPassword.setError(null);
-        return true;
+        boolean valid = true;
+
+        // Email — must not be blank and must match RFC pattern
+        if (email.isEmpty()) {
+            binding.tilEmail.setError("Email is required");
+            valid = false;
+        } else if (!EMAIL_PATTERN.matcher(email).matches()) {
+            binding.tilEmail.setError("Enter a valid email address");
+            valid = false;
+        } else {
+            binding.tilEmail.setError(null);
+        }
+
+        // Password — must not be blank; length checked against Firebase minimum
+        if (password.isEmpty()) {
+            binding.tilPassword.setError("Password is required");
+            valid = false;
+        } else if (password.length() < PASSWORD_MIN_LENGTH) {
+            binding.tilPassword.setError("Password must be at least " + PASSWORD_MIN_LENGTH + " characters");
+            valid = false;
+        } else {
+            binding.tilPassword.setError(null);
+        }
+
+        return valid;
     }
 
     private void setLoading(boolean loading) {
@@ -192,12 +225,13 @@ public class LoginActivity extends AppCompatActivity {
         binding.btnLogin.setEnabled(!loading);
         binding.btnGoogleSignIn.setEnabled(!loading);
     }
+
     private void showForgotPasswordDialog() {
         EditText emailInput = new EditText(this);
         emailInput.setHint("Enter your email address");
         emailInput.setInputType(android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
                 | android.text.InputType.TYPE_CLASS_TEXT);
-        // Pre-fill with whatever is in the email field
+        // Pre-fill with whatever is already in the email field
         String existing = binding.etEmail.getText().toString().trim();
         if (!existing.isEmpty()) emailInput.setText(existing);
         int pad = (int) (16 * getResources().getDisplayMetrics().density);
@@ -205,12 +239,16 @@ public class LoginActivity extends AppCompatActivity {
 
         new AlertDialog.Builder(this)
                 .setTitle("Reset Password")
-                .setMessage("We\'ll send a password reset link to your email address.")
+                .setMessage("We'll send a password reset link to your email address.")
                 .setView(emailInput)
                 .setPositiveButton("Send Reset Link", (dialog, which) -> {
                     String email = emailInput.getText().toString().trim();
                     if (email.isEmpty()) {
-                        Toast.makeText(this, "Please enter your email", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, "Please enter your email address", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    if (!EMAIL_PATTERN.matcher(email).matches()) {
+                        Toast.makeText(this, "Please enter a valid email address", Toast.LENGTH_SHORT).show();
                         return;
                     }
                     authViewModel.sendPasswordResetEmail(email);
@@ -219,5 +257,13 @@ public class LoginActivity extends AppCompatActivity {
                 .show();
     }
 
+    // ── Tiny helper — inline TextWatcher that only implements afterTextChanged ──
 
+    private static class SimpleTextWatcher implements android.text.TextWatcher {
+        private final Runnable action;
+        SimpleTextWatcher(Runnable action) { this.action = action; }
+        @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+        @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+        @Override public void afterTextChanged(android.text.Editable s) { action.run(); }
+    }
 }

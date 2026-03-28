@@ -6,6 +6,7 @@ import android.net.Uri;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.DiffUtil;
@@ -103,6 +104,97 @@ public class BookingAdapter extends ListAdapter<Booking, BookingAdapter.ViewHold
             } else {
                 b.btnCallProvider.setVisibility(View.GONE);
             }
+
+            // ── Rating section — only visible after delivery/completion ──
+            // Shows 0.0 with empty stars looks bad before delivery, so we
+            // hide the whole rating group until the booking is done.
+            boolean isCompleted = "delivered".equals(status) || "completed".equals(status);
+            b.layoutRating.setVisibility(isCompleted ? View.VISIBLE : View.GONE);
+
+            if (isCompleted) {
+                // Check Firestore to see if the user already submitted a rating
+                FirebaseFirestore.getInstance()
+                        .collection("bookings").document(booking.getBookingId())
+                        .get()
+                        .addOnSuccessListener(doc -> {
+                            if (doc.contains("userRating")) {
+                                // Already rated — show read-only stars, hide submit button
+                                double savedRating = doc.getDouble("userRating");
+                                b.ratingBar.setRating((float) savedRating);
+                                b.ratingBar.setIsIndicator(true);
+                                b.tvRatingLabel.setText("Your rating");
+                                b.btnSubmitRating.setVisibility(View.GONE);
+                            } else {
+                                // Not yet rated — let user pick stars and submit
+                                b.ratingBar.setRating(0);
+                                b.ratingBar.setIsIndicator(false);
+                                b.tvRatingLabel.setText("Rate your experience");
+                                b.btnSubmitRating.setVisibility(View.VISIBLE);
+                                b.btnSubmitRating.setOnClickListener(v -> {
+                                    float stars = b.ratingBar.getRating();
+                                    if (stars == 0) {
+                                        Toast.makeText(v.getContext(),
+                                                "Please tap a star to rate",
+                                                Toast.LENGTH_SHORT).show();
+                                        return;
+                                    }
+                                    submitRating(booking.getBookingId(),
+                                            booking.getProviderId(), stars,
+                                            b, v.getContext());
+                                });
+                            }
+                        });
+            }
+        }
+
+        /**
+         * Atomically updates the provider's rolling average rating in Firestore,
+         * then marks the booking document as rated so the user cannot re-submit.
+         *
+         * Both writes happen inside a single transaction so they are consistent.
+         * Handles providers whose Firestore doc has null/missing totalRatings field.
+         */
+        private void submitRating(String bookingId, String providerId,
+                                  float stars, ItemBookingBinding b, android.content.Context ctx) {
+            b.btnSubmitRating.setEnabled(false);
+
+            FirebaseFirestore db = FirebaseFirestore.getInstance();
+
+            db.runTransaction(tx -> {
+                // Read provider doc inside the transaction for consistency
+                com.google.firebase.firestore.DocumentSnapshot provSnap =
+                        tx.get(db.collection("providers").document(providerId));
+
+                // Safely read current rating — null-safe (providers registered before
+                // the rating feature have no totalRatings field)
+                Double ratingObj = provSnap.getDouble("rating");
+                Long   totalObj  = provSnap.getLong("totalRatings");
+                float currentRating = (ratingObj != null) ? ratingObj.floatValue() : 0f;
+                int   totalRatings  = (totalObj  != null) ? totalObj.intValue()    : 0;
+
+                int   newTotal = totalRatings + 1;
+                float newAvg   = ((currentRating * totalRatings) + stars) / newTotal;
+
+                tx.update(provSnap.getReference(),
+                        "rating",       (double) newAvg,
+                        "totalRatings", (long)   newTotal);
+
+                // Also mark the booking as rated inside the transaction
+                tx.update(db.collection("bookings").document(bookingId),
+                        "userRating", (double) stars);
+
+                return null;
+            }).addOnSuccessListener(unused -> {
+                Toast.makeText(ctx, "Thanks for rating! ⭐", Toast.LENGTH_SHORT).show();
+                b.ratingBar.setRating(stars);
+                b.ratingBar.setIsIndicator(true);
+                b.tvRatingLabel.setText("Your rating");
+                b.btnSubmitRating.setVisibility(View.GONE);
+            }).addOnFailureListener(e -> {
+                Toast.makeText(ctx, "Could not save rating. Try again.",
+                        Toast.LENGTH_SHORT).show();
+                b.btnSubmitRating.setEnabled(true);
+            });
         }
 
         /**
@@ -124,15 +216,15 @@ public class BookingAdapter extends ListAdapter<Booking, BookingAdapter.ViewHold
                                     Uri.parse("tel:" + phone));
                             view.getContext().startActivity(dialIntent);
                         } else {
-                            android.widget.Toast.makeText(view.getContext(),
+                            Toast.makeText(view.getContext(),
                                     "Provider has no phone number on record",
-                                    android.widget.Toast.LENGTH_SHORT).show();
+                                    Toast.LENGTH_SHORT).show();
                         }
                     })
                     .addOnFailureListener(e ->
-                            android.widget.Toast.makeText(view.getContext(),
+                            Toast.makeText(view.getContext(),
                                     "Could not load provider contact",
-                                    android.widget.Toast.LENGTH_SHORT).show());
+                                    Toast.LENGTH_SHORT).show());
         }
 
         private String capitalize(String s) {
