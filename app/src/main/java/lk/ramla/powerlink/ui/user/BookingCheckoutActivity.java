@@ -11,7 +11,6 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.google.firebase.Timestamp;
@@ -48,9 +47,14 @@ import lk.ramla.powerlink.utils.Constants;
  *   3. On success → save BookingDetails to Firestore with status CONFIRMED → finish with RESULT_OK
  *   4. On cancel / failure → show error, stay on screen
  *
- * FIX 1: Status is now set to BOOKING_CONFIRMED (not BOOKING_PENDING) immediately
- *        after a successful payment. Payment is proof of intent — no provider
- *        approval step is needed.
+ * FIX — Keyboard hides City/Postcode/Pay Now button:
+ *   The app runs edge-to-edge (WindowCompat.setDecorFitsSystemWindows = false),
+ *   so android:windowSoftInputMode="adjustResize" is silently ignored on API 30+.
+ *   The system no longer resizes the window; instead it dispatches an IME inset.
+ *   We attach a WindowInsetsCompat listener to the NestedScrollView and update
+ *   its bottom padding to match the keyboard height every time it changes.
+ *   This lets the scroll view shrink correctly above the keyboard so every field
+ *   and the Pay Now button remain reachable by scrolling.
  */
 public class BookingCheckoutActivity extends AppCompatActivity {
     private String currentOrderId;
@@ -85,33 +89,48 @@ public class BookingCheckoutActivity extends AppCompatActivity {
     private String userEmail;
     private double pricePerDay;
 
-    private int    numberOfDays    = 1;     // user-selectable, min 1
-    private double subtotal        = 0;     // pricePerDay * numberOfDays
-    private double deliveryCharge  = 0;     // flat fee when subtotal < threshold
-    private double totalAmount     = 0;     // subtotal + deliveryCharge
+    private int    numberOfDays    = 1;
+    private double subtotal        = 0;
+    private double deliveryCharge  = 0;
+    private double totalAmount     = 0;
 
     @SuppressLint("SetTextI18n")
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        // Draw edge-to-edge so status bar and nav bar are handled via insets
-        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+
+        // Tell the window manager this activity draws edge-to-edge.
+        // This makes AppBarLayout consume the status-bar inset via
+        // fitsSystemWindows="true" in the layout, so the toolbar sits
+        // below the status bar instead of colliding with it.
+        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
 
         binding = ActivityBookingCheckoutBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        // Apply nav bar inset to Pay Now button so it never hides behind gesture bar
-        ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (v, insets) -> {
-            int navBarHeight = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom;
-            android.view.ViewGroup.MarginLayoutParams lp =
-                    (android.view.ViewGroup.MarginLayoutParams) binding.btnPayNow.getLayoutParams();
-            lp.bottomMargin = navBarHeight + (int)(8 * getResources().getDisplayMetrics().density);
-            binding.btnPayNow.setLayoutParams(lp);
-            return insets;
-        });
-
         db   = FirebaseFirestore.getInstance();
         auth = FirebaseAuth.getInstance();
+
+        // ── KEY FIX: listen for IME (keyboard) inset changes and apply them as
+        //    bottom padding on the NestedScrollView so it always scrolls above
+        //    the keyboard. This is required because the app is edge-to-edge —
+        //    adjustResize does nothing on API 30+ in that mode.
+        ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (view, windowInsets) -> {
+            // IME inset height = keyboard height (0 when hidden)
+            int imeHeight = windowInsets.getInsets(WindowInsetsCompat.Type.ime()).bottom;
+            // Navigation-bar inset so we don't double-count when keyboard is hidden
+            int navBarHeight = windowInsets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom;
+            // Use whichever is taller: keyboard pushes everything up, nav bar gives minimum clearance
+            int bottomPadding = Math.max(imeHeight, navBarHeight);
+            // Apply to the NestedScrollView (id: nestedScrollView in the layout)
+            binding.nestedScrollView.setPadding(
+                    binding.nestedScrollView.getPaddingLeft(),
+                    binding.nestedScrollView.getPaddingTop(),
+                    binding.nestedScrollView.getPaddingRight(),
+                    bottomPadding
+            );
+            return WindowInsetsCompat.CONSUMED;
+        });
 
         // --- Read extras ---
         equipmentId   = getIntent().getStringExtra(Constants.EXTRA_EQUIPMENT_ID);
@@ -128,8 +147,6 @@ public class BookingCheckoutActivity extends AppCompatActivity {
         // Initial pricing
         recalculatePricing();
 
-        // When launched from CartActivity the grand total covers ALL cart items.
-        // Override our single-item calculation so PayHere charges the right amount.
         if (isCartCheckout && cartGrandTotal > 0) {
             totalAmount = cartGrandTotal;
         }
@@ -149,7 +166,6 @@ public class BookingCheckoutActivity extends AppCompatActivity {
         if (binding.btnDaysDecrease != null) binding.btnDaysDecrease.setVisibility(View.GONE);
         if (binding.tvDaysCount     != null) binding.tvDaysCount.setVisibility(View.GONE);
         if (binding.btnDaysIncrease != null) binding.btnDaysIncrease.setVisibility(View.GONE);
-        // tvBookingDate now acts as the "Select dates" chip
         binding.tvBookingDate.setOnClickListener(v -> openDateRangePicker());
 
         // --- Collapsible shipping section ---
@@ -191,14 +207,6 @@ public class BookingCheckoutActivity extends AppCompatActivity {
     // Multi-day pricing helpers
     // -------------------------------------------------------------------------
 
-    /**
-     * Recomputes subtotal, deliveryCharge and totalAmount based on
-     * current numberOfDays and pricePerDay.
-     *
-     * Delivery charge rule:
-     *   If subtotal < DELIVERY_FEE_THRESHOLD → add DELIVERY_FEE flat charge.
-     *   Otherwise delivery is free.
-     */
     private void recalculatePricing() {
         subtotal = pricePerDay * numberOfDays;
         deliveryCharge = (subtotal < Constants.DELIVERY_FEE_THRESHOLD)
@@ -206,10 +214,6 @@ public class BookingCheckoutActivity extends AppCompatActivity {
         totalAmount = subtotal + deliveryCharge;
     }
 
-    /**
-     * Computes the end date (inclusive) by adding (numberOfDays - 1) days
-     * to bookingDate. Returns bookingDate unchanged for a 1-day booking.
-     */
     private String computeEndDate() {
         try {
             java.text.SimpleDateFormat sdf =
@@ -220,11 +224,10 @@ public class BookingCheckoutActivity extends AppCompatActivity {
             cal.add(java.util.Calendar.DAY_OF_YEAR, numberOfDays - 1);
             return sdf.format(cal.getTime());
         } catch (Exception e) {
-            return bookingDate; // fallback
+            return bookingDate;
         }
     }
 
-    /** Refreshes the booking summary card (dates, breakdown, total). */
     @SuppressLint("SetTextI18n")
     private void refreshSummaryUI() {
         String endDate = computeEndDate();
@@ -287,7 +290,6 @@ public class BookingCheckoutActivity extends AppCompatActivity {
     // -------------------------------------------------------------------------
 
     private boolean validateShipping() {
-        // Must pick dates before paying
         if (bookingDate == null || bookingDate.isEmpty()) {
             Toast.makeText(this, "Please select your rental dates first", Toast.LENGTH_SHORT).show();
             openDateRangePicker();
@@ -315,7 +317,7 @@ public class BookingCheckoutActivity extends AppCompatActivity {
         currentOrderId = "PL-" + System.currentTimeMillis();
 
         InitRequest req = new InitRequest();
-        req.setSandBox(true);                          // ← set false for production
+        req.setSandBox(true);
         req.setMerchantId(PAYHERE_MERCHANT_ID);
         req.setMerchantSecret(PAYHERE_MERCHANT_SECRET);
         req.setCurrency("LKR");
@@ -323,7 +325,6 @@ public class BookingCheckoutActivity extends AppCompatActivity {
         req.setOrderId(currentOrderId);
         req.setItemsDescription("Booking: " + equipmentName);
 
-        // Pre-fill customer from shipping form
         req.getCustomer().setFirstName(binding.etShippingName.getText().toString().trim());
         req.getCustomer().setLastName("");
         req.getCustomer().setEmail(binding.etShippingEmail.getText().toString().trim());
@@ -368,27 +369,28 @@ public class BookingCheckoutActivity extends AppCompatActivity {
     // Save booking to Firestore
     // -------------------------------------------------------------------------
 
-    /**
-     * FIX — Double-booking + date-range picker update.
-     *
-     * Cart flow: return RESULT_OK with payment_order_id + shipping_name.
-     * CartActivity.saveAllBookings() does the single Firestore write.
-     *
-     * Single-item flow: write once here, notify the provider.
-     */
     private void saveBooking(StatusResponse payResponse) {
         boolean isCartCheckout = getIntent().getBooleanExtra(EXTRA_IS_CART_CHECKOUT, false);
 
         if (isCartCheckout) {
+            String addr1 = binding.etShippingAddress1.getText().toString().trim();
+            String addr2 = binding.etShippingAddress2.getText().toString().trim();
+            String city  = binding.etShippingCity.getText().toString().trim();
+            String post  = binding.etShippingPostcode.getText().toString().trim();
+            StringBuilder deliveryAddressBuilder = new StringBuilder(addr1);
+            if (!addr2.isEmpty()) deliveryAddressBuilder.append(", ").append(addr2);
+            if (!city.isEmpty())  deliveryAddressBuilder.append(", ").append(city);
+            if (!post.isEmpty())  deliveryAddressBuilder.append(" ").append(post);
+
             Intent result = new Intent();
             result.putExtra("payment_order_id", currentOrderId != null ? currentOrderId : "");
-            result.putExtra("shipping_name", binding.etShippingName.getText().toString().trim());
+            result.putExtra("shipping_name",    binding.etShippingName.getText().toString().trim());
+            result.putExtra("delivery_address", deliveryAddressBuilder.toString());
             setResult(Activity.RESULT_OK, result);
             finish();
             return;
         }
 
-        // Single-item flow only from here
         binding.progressBar.setVisibility(View.VISIBLE);
         binding.btnPayNow.setEnabled(false);
 
@@ -425,6 +427,16 @@ public class BookingCheckoutActivity extends AppCompatActivity {
         );
         details.setShippingAddress(shipping);
 
+        String addr1 = binding.etShippingAddress1.getText().toString().trim();
+        String addr2 = binding.etShippingAddress2.getText().toString().trim();
+        String city  = binding.etShippingCity.getText().toString().trim();
+        String post  = binding.etShippingPostcode.getText().toString().trim();
+        StringBuilder deliveryAddressBuilder = new StringBuilder(addr1);
+        if (!addr2.isEmpty())  deliveryAddressBuilder.append(", ").append(addr2);
+        if (!city.isEmpty())   deliveryAddressBuilder.append(", ").append(city);
+        if (!post.isEmpty())   deliveryAddressBuilder.append(" ").append(post);
+        details.setDeliveryAddress(deliveryAddressBuilder.toString());
+
         if (!binding.checkSameAsShipping.isChecked()) {
             BookingDetails.Address billing = new BookingDetails.Address(
                     binding.etBillingName.getText().toString().trim(),
@@ -455,8 +467,6 @@ public class BookingCheckoutActivity extends AppCompatActivity {
                             "Booking confirmed! The provider will deliver your equipment.",
                             Toast.LENGTH_LONG).show();
                     setResult(Activity.RESULT_OK);
-                    // Auto-finish after 1.5 s — avoids the PayHere "Done" button
-                    // being obscured by the system navigation bar
                     new android.os.Handler(android.os.Looper.getMainLooper())
                             .postDelayed(this::finish, 1500);
                 })
@@ -479,10 +489,6 @@ public class BookingCheckoutActivity extends AppCompatActivity {
     // Provider bell notification
     // -------------------------------------------------------------------------
 
-    /**
-     * Writes a notification document to providers/{providerId}/notifications/
-     * so only the provider's bell panel shows the new booking alert.
-     */
     private void saveProviderNotification(String providerId, String title, String message) {
         if (providerId == null || providerId.isEmpty()) return;
         String docId = db.collection("providers").document(providerId)

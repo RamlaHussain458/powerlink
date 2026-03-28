@@ -12,8 +12,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:fitsSystemWindows="true"
-        android:backgroundTint="@color/md_theme_primary"
-        >
+        android:backgroundTint="@color/md_theme_primary">
 
         <androidx.appcompat.widget.Toolbar
             android:id="@+id/toolbar"
@@ -25,18 +24,34 @@
             app:navigationIconTint="@color/md_theme_onPrimary" />
     </com.google.android.material.appbar.AppBarLayout>
 
+    <!--
+        KEY FIX: android:isScrollContainer="true" tells the window manager that
+        this view can scroll, so adjustResize will shrink the available height
+        when the soft keyboard appears, allowing the user to scroll to hidden fields.
+        clipToPadding="false" + paddingBottom="96dp" ensures the Pay Now button
+        is always reachable above the keyboard / nav bar.
+    -->
+    <!--
+        android:id required so BookingCheckoutActivity can set bottom padding
+        dynamically via WindowInsetsCompat (keyboard height) at runtime.
+        android:clipToPadding="false" means the bottom padding scrolls with
+        content — the last item stays visible above the keyboard.
+    -->
     <androidx.core.widget.NestedScrollView
+        android:id="@+id/nestedScrollView"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         app:layout_behavior="@string/appbar_scrolling_view_behavior"
-        android:fillViewport="true">
+        android:fillViewport="true"
+        android:clipToPadding="false"
+        android:isScrollContainer="true"
+        android:scrollbarStyle="outsideOverlay">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="16dp"
-            android:paddingBottom="32dp">
+            android:padding="16dp">
 
             <!-- Booking Summary Card -->
             <com.google.android.material.card.MaterialCardView
@@ -493,15 +508,14 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Pay Now button — bottom margin gives clearance from nav bar;
-                 BookingCheckoutActivity applies WindowInsets at runtime for exact height -->
+            <!-- Pay Now button -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_pay_now"
                 android:layout_width="match_parent"
                 android:layout_height="56dp"
                 android:text="Pay Now"
                 android:textSize="16sp"
-                android:layout_marginBottom="24dp"
+                android:layout_marginBottom="8dp"
                 app:cornerRadius="14dp" />
 
             <ProgressBar

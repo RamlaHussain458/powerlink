@@ -66,7 +66,16 @@ public class ProviderAdapter extends ListAdapter<Provider, ProviderAdapter.ViewH
             b.tvProviderName.setText(provider.getBusinessName() != null ?
                     provider.getBusinessName() : provider.getName());
             b.tvLocation.setText(provider.getLocation() != null ? provider.getLocation() : "Location not set");
-            b.tvRating.setText(String.format(Locale.getDefault(), "★ %.1f", provider.getRating()));
+
+            // Only show a rating when at least one user has rated.
+            // Showing "★ 0.0" before any rating exists looks broken and misleading.
+            int totalRatings = provider.getTotalRatings();
+            if (totalRatings > 0) {
+                b.tvRating.setText(String.format(Locale.getDefault(),
+                        "★ %.1f", provider.getRating()));
+            } else {
+                b.tvRating.setText("★ New");
+            }
             if (provider.getProfileImageUrl() != null && !provider.getProfileImageUrl().isEmpty()) {
                 Glide.with(b.getRoot()).load(provider.getProfileImageUrl())
                         .placeholder(R.drawable.ic_person).into(b.ivProvider);

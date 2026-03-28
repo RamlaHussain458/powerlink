@@ -42,7 +42,7 @@
             android:id="@+id/tv_empty"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="No booking requests"
+            android:text="No bookings yet"
             android:textColor="@color/md_theme_onSurface"
             android:textSize="17sp"
             android:textStyle="bold"/>
@@ -50,7 +50,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="New requests will appear here"
+            android:text="Your booking requests will appear here"
             android:textColor="@color/md_theme_onSurfaceVariant"
             android:textSize="13sp"
             android:layout_marginTop="6dp"/>

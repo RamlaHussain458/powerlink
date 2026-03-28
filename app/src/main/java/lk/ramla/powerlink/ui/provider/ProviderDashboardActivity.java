@@ -6,7 +6,10 @@ import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.MenuItem;
+import android.graphics.Color;
+import android.graphics.PorterDuff;
 import android.view.View;
+import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -26,12 +29,15 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.bumptech.glide.Glide;
 import com.google.android.material.navigation.NavigationView;
+import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.ListenerRegistration;
 
 import lk.ramla.powerlink.R;
 import lk.ramla.powerlink.adapter.EquipmentProviderAdapter;
 import lk.ramla.powerlink.databinding.ActivityProviderDashboardBinding;
 import lk.ramla.powerlink.ui.auth.LoginActivity;
 import lk.ramla.powerlink.ui.settings.SettingsActivity;
+import lk.ramla.powerlink.utils.Constants;
 import lk.ramla.powerlink.viewmodel.AuthViewModel;
 import lk.ramla.powerlink.viewmodel.BookingViewModel;
 import lk.ramla.powerlink.viewmodel.EquipmentViewModel;
@@ -48,10 +54,15 @@ public class ProviderDashboardActivity extends AppCompatActivity
     private EquipmentProviderAdapter equipmentAdapter;
     private String providerId;
 
+    // Live listeners — released in onDestroy
+    private ListenerRegistration bellBadgeListener;
+    private ListenerRegistration ratingListener;
+
     private final ActivityResultLauncher<String> notifPermissionLauncher =
             registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {});
 
-    private ProviderBookingsFragment bookingsFragment;
+    private ProviderBookingsFragment bookingsFragment;       // all bookings (tab)
+    private ProviderBookingsFragment activeBookingsFragment; // active only (dashboard card)
     private ProviderProfileFragment profileFragment;
     private boolean suppressBottomNav = false;
 
@@ -110,10 +121,17 @@ public class ProviderDashboardActivity extends AppCompatActivity
                     startActivity(new Intent(this, ProviderNotificationsActivity.class)));
         }
 
-        // FIX 4: Active Bookings card navigates straight to the bookings tab
+        // Live unread-notification badge on the bell icon
+        setupBellBadge();
+
+        // Live rating listener — keeps the dashboard rating card in sync without
+        // the user having to navigate away and back
+        setupRatingListener();
+
+        // Active Bookings card → shows only pending/confirmed bookings
         if (binding.cardActiveBookings != null) {
             binding.cardActiveBookings.setOnClickListener(v -> {
-                showBookings();
+                showActiveBookings();
                 suppressBottomNav = true;
                 binding.bottomNav.setSelectedItemId(R.id.nav_bookings);
                 suppressBottomNav = false;
@@ -121,6 +139,97 @@ public class ProviderDashboardActivity extends AppCompatActivity
         }
 
         requestNotificationPermissionIfNeeded();
+    }
+
+    private void setupBellBadge() {
+        // Real-time unread count for the provider's notifications
+        bellBadgeListener = FirebaseFirestore.getInstance()
+                .collection("providers").document(providerId)
+                .collection("notifications")
+                .whereEqualTo("read", false)
+                .addSnapshotListener((snapshot, e) -> {
+                    if (snapshot == null || binding == null) return;
+                    int unread = snapshot.size();
+                    runOnUiThread(() -> {
+                        if (binding.tvBellBadge != null) {
+                            if (unread > 0) {
+                                binding.tvBellBadge.setVisibility(View.VISIBLE);
+                                binding.tvBellBadge.setText(unread > 99 ? "99+" : String.valueOf(unread));
+                            } else {
+                                binding.tvBellBadge.setVisibility(View.GONE);
+                            }
+                        }
+                    });
+                });
+    }
+
+    /**
+     * Live Firestore listener on the provider's own document.
+     * Updates the rating stat card on the dashboard the moment a user submits
+     * a rating — no need to navigate away and back.
+     * Shows "—" when no ratings have been received yet (totalRatings == 0 or null).
+     */
+    private void setupRatingListener() {
+        ratingListener = FirebaseFirestore.getInstance()
+                .collection("providers").document(providerId)
+                .addSnapshotListener((snap, e) -> {
+                    if (snap == null || binding == null) return;
+                    if (binding.tvDashboardRating == null) return;
+
+                    Long   total  = snap.getLong("totalRatings");
+                    Double rating = snap.getDouble("rating");
+
+                    runOnUiThread(() -> {
+                        if (total != null && total > 0 && rating != null) {
+                            binding.tvDashboardRating.setText(
+                                    String.format(java.util.Locale.getDefault(), "%.1f / 5.0", rating));
+                            if (binding.tvRatingCount != null) {
+                                binding.tvRatingCount.setText(
+                                        total + " rating" + (total == 1 ? "" : "s"));
+                            }
+                            updateStarColors(rating.floatValue());
+                        } else {
+                            binding.tvDashboardRating.setText("—");
+                            if (binding.tvRatingCount != null) {
+                                binding.tvRatingCount.setText("No ratings yet");
+                            }
+                            updateStarColors(0f);
+                        }
+                    });
+                });
+    }
+
+    /**
+     * Tints the 5 star ImageViews based on the numeric rating.
+     * Full stars = amber/gold, empty stars = muted grey.
+     */
+    private void updateStarColors(float rating) {
+        ImageView[] stars = {
+            binding.ivStar1, binding.ivStar2, binding.ivStar3,
+            binding.ivStar4, binding.ivStar5
+        };
+        if (stars[0] == null) return;
+
+        int colorFilled = Color.parseColor("#FFC107"); // amber
+        int colorEmpty  = Color.parseColor("#D1D1D1"); // grey
+
+        for (int i = 0; i < 5; i++) {
+            if (stars[i] == null) continue;
+            if (rating >= (i + 1)) {
+                stars[i].setColorFilter(colorFilled, PorterDuff.Mode.SRC_IN);
+            } else if (rating >= (i + 0.5f)) {
+                stars[i].setColorFilter(Color.parseColor("#FFD54F"), PorterDuff.Mode.SRC_IN);
+            } else {
+                stars[i].setColorFilter(colorEmpty, PorterDuff.Mode.SRC_IN);
+            }
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (bellBadgeListener != null) bellBadgeListener.remove();
+        if (ratingListener    != null) ratingListener.remove();
     }
 
     private void requestNotificationPermissionIfNeeded() {
@@ -198,7 +307,8 @@ public class ProviderDashboardActivity extends AppCompatActivity
         bookingViewModel.providerBookings.observe(this, resource -> {
             if (resource.isSuccess() && resource.data != null) {
                 long active = resource.data.stream()
-                        .filter(b -> "confirmed".equals(b.getStatus()))
+                        .filter(b -> Constants.BOOKING_PENDING.equals(b.getStatus())
+                                  || Constants.BOOKING_CONFIRMED.equals(b.getStatus()))
                         .count();
                 binding.tvActiveBookings.setText(String.valueOf(active));
             }
@@ -249,6 +359,14 @@ public class ProviderDashboardActivity extends AppCompatActivity
         showFragment(getOrCreateBookingsFragment(), "bookings");
     }
 
+    private void showActiveBookings() {
+        if (getSupportActionBar() != null) getSupportActionBar().setTitle("Active Bookings");
+        binding.layoutDashboard.setVisibility(View.GONE);
+        binding.layoutEquipment.setVisibility(View.GONE);
+        binding.fragmentContainer.setVisibility(View.VISIBLE);
+        showFragment(getOrCreateActiveBookingsFragment(), "active_bookings");
+    }
+
     private void showProfile() {
         if (getSupportActionBar() != null) getSupportActionBar().setTitle("Profile");
         binding.layoutDashboard.setVisibility(View.GONE);
@@ -269,8 +387,13 @@ public class ProviderDashboardActivity extends AppCompatActivity
     }
 
     private ProviderBookingsFragment getOrCreateBookingsFragment() {
-        if (bookingsFragment == null) bookingsFragment = new ProviderBookingsFragment();
+        if (bookingsFragment == null) bookingsFragment = ProviderBookingsFragment.newAllBookings();
         return bookingsFragment;
+    }
+
+    private ProviderBookingsFragment getOrCreateActiveBookingsFragment() {
+        if (activeBookingsFragment == null) activeBookingsFragment = ProviderBookingsFragment.newActiveOnly();
+        return activeBookingsFragment;
     }
     private ProviderProfileFragment getOrCreateProfileFragment() {
         if (profileFragment == null) profileFragment = new ProviderProfileFragment();

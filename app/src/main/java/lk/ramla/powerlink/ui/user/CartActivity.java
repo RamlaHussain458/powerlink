@@ -188,18 +188,17 @@ public class CartActivity extends AppCompatActivity {
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == 100 && resultCode == RESULT_OK) {
-            // Extract the PayHere order ID that BookingCheckoutActivity resolved
-            String paymentOrderId = (data != null)
-                    ? data.getStringExtra("payment_order_id") : "";
-            String shippingName = (data != null)
-                    ? data.getStringExtra("shipping_name") : "";
+            String paymentOrderId   = (data != null) ? data.getStringExtra("payment_order_id") : "";
+            String shippingName     = (data != null) ? data.getStringExtra("shipping_name")    : "";
+            String deliveryAddress  = (data != null) ? data.getStringExtra("delivery_address") : "";
             saveAllBookings(
-                    paymentOrderId != null ? paymentOrderId : "",
-                    shippingName  != null ? shippingName  : "");
+                    paymentOrderId    != null ? paymentOrderId   : "",
+                    shippingName      != null ? shippingName     : "",
+                    deliveryAddress   != null ? deliveryAddress  : "");
         }
     }
 
-    private void saveAllBookings(String paymentOrderId, String shippingName) {
+    private void saveAllBookings(String paymentOrderId, String shippingName, String deliveryAddress) {
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
         if (user == null) return;
 
@@ -229,6 +228,7 @@ public class CartActivity extends AppCompatActivity {
             details.setCreatedAt(Timestamp.now());
             details.setPaymentStatus("PAID");
             details.setPaymentOrderId(paymentOrderId);
+            details.setDeliveryAddress(deliveryAddress);
 
             double itemSubtotal = item.subtotal();
             // Delivery charge only on the first item to avoid double-counting

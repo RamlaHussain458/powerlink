@@ -46,7 +46,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-
 import lk.ramla.powerlink.R;
 import lk.ramla.powerlink.databinding.ActivityProvidersMapBinding;
 import lk.ramla.powerlink.model.Provider;
@@ -56,48 +55,72 @@ import lk.ramla.powerlink.viewmodel.ProviderViewModel;
 import lk.ramla.powerlink.BuildConfig;
 
 /**
- * ProvidersMapActivity — enhanced with in-app Directions API.
+ * ProvidersMapActivity — dual-mode map.
  *
- * Features:
- *   • All approved providers shown as Azure markers.
- *   • Tap marker → bottom sheet with name, address, rating.
- *   • "Get Directions" button in bottom sheet:
- *       1. Gets the user's current GPS location.
- *       2. Calls DirectionsHelper (Google Directions REST API via HTTP).
- *       3. Draws the decoded polyline on the map in the app's primary colour.
- *       4. Shows duration + distance in the bottom sheet.
+ * MODE 1 — USER BROWSING (default, no EXTRA_MODE):
+ *   • Shows all approved provider pins on the map.
+ *   • Tap pin → bottom sheet with name, address, rating.
  *   • "View & Book" opens ProviderDetailActivity.
- *   • When launched from ProviderDetailActivity with focus extras, jumps
- *     straight to that provider's marker and opens the bottom sheet.
+ *   • The "Directions" button is HIDDEN in this mode — users browse
+ *     providers visually but do not get turn-by-turn to them.
+ *     (Delivery goes provider→user, not user→provider.)
+ *
+ * MODE 2 — PROVIDER DELIVERY (EXTRA_MODE = "delivery"):
+ *   • Launched from ProviderBookingAdapter when provider taps
+ *     "View Delivery Location" on a confirmed booking.
+ *   • Receives EXTRA_DEST_ADDRESS (string) and EXTRA_DEST_LABEL.
+ *   • Drops a single red pin at the customer's address (geocoded via
+ *     Directions API).
+ *   • Immediately starts fetching the route from the provider's GPS
+ *     position to that address and draws it on the map.
+ *   • Toolbar title: "Delivery Route".
+ *   • "View & Book" button is hidden; "Directions" button is shown.
  */
 public class ProvidersMapActivity extends AppCompatActivity implements OnMapReadyCallback {
 
-    private static final LatLng SRI_LANKA    = new LatLng(7.8731, 80.7718);
-    private static final float  ZOOM_COUNTRY = 7.5f;
-    private static final float  ZOOM_PROVIDER= 14f;
+    private static final LatLng SRI_LANKA     = new LatLng(7.8731, 80.7718);
+    private static final float  ZOOM_COUNTRY  = 7.5f;
+    private static final float  ZOOM_PROVIDER = 14f;
     private static final int    LOC_PERM_RC      = 201;
     private static final int    LOC_SETTINGS_RC  = 202;
 
-    // Extras from ProviderDetailActivity
+    // ── Extras ─────────────────────────────────────────────────────────────
+    /** Passed from ProviderDetailActivity to focus the map on a specific provider. */
     public static final String EXTRA_FOCUS_PROVIDER_ID = "focus_provider_id";
     public static final String EXTRA_FOCUS_LAT         = "focus_lat";
     public static final String EXTRA_FOCUS_LNG         = "focus_lng";
 
-    private ActivityProvidersMapBinding   binding;
-    private GoogleMap                     map;
-    private ProviderViewModel             providerViewModel;
-    private BottomSheetBehavior<View>     bottomSheetBehavior;
-    private FusedLocationProviderClient   fusedClient;
-    private LinearProgressIndicator       directionsProgress;
+    /**
+     * Set to "delivery" when launched from the provider dashboard.
+     * In delivery mode the map routes from provider's GPS to the customer address.
+     */
+    public static final String EXTRA_MODE         = "map_mode";
+    public static final String MODE_DELIVERY      = "delivery";
+    /** Customer's delivery address string (used in delivery mode). */
+    public static final String EXTRA_DEST_ADDRESS = "dest_address";
+    /** Label shown on the destination pin (e.g. customer name or equipment name). */
+    public static final String EXTRA_DEST_LABEL   = "dest_label";
 
-    private final Map<String, Provider>   markerProviderMap = new HashMap<>();
-    private Provider                      selectedProvider;
-    private Polyline                      currentRoute;
+    private ActivityProvidersMapBinding  binding;
+    private GoogleMap                    map;
+    private ProviderViewModel            providerViewModel;
+    private BottomSheetBehavior<View>    bottomSheetBehavior;
+    private FusedLocationProviderClient  fusedClient;
+    private LinearProgressIndicator      directionsProgress;
 
-    // Focus extras
+    private final Map<String, Provider>  markerProviderMap = new HashMap<>();
+    private Provider                     selectedProvider;
+    private Polyline                     currentRoute;
+
+    // User-browse mode focus extras
     private String  focusProviderId = null;
     private double  focusLat        = 0.0;
     private double  focusLng        = 0.0;
+
+    // Delivery mode state
+    private boolean isDeliveryMode  = false;
+    private String  destAddress     = null;
+    private String  destLabel       = null;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -109,43 +132,73 @@ public class ProvidersMapActivity extends AppCompatActivity implements OnMapRead
         setSupportActionBar(binding.toolbar);
         if (getSupportActionBar() != null) {
             getSupportActionBar().setDisplayHomeAsUpEnabled(true);
-            getSupportActionBar().setTitle("Nearby Providers");
         }
 
         fusedClient       = LocationServices.getFusedLocationProviderClient(this);
         providerViewModel = new ViewModelProvider(this).get(ProviderViewModel.class);
 
-        // Read focus extras
+        // Read extras
+        String mode     = getIntent().getStringExtra(EXTRA_MODE);
+        isDeliveryMode  = MODE_DELIVERY.equals(mode);
+        destAddress     = getIntent().getStringExtra(EXTRA_DEST_ADDRESS);
+        destLabel       = getIntent().getStringExtra(EXTRA_DEST_LABEL);
         focusProviderId = getIntent().getStringExtra(EXTRA_FOCUS_PROVIDER_ID);
         focusLat        = getIntent().getDoubleExtra(EXTRA_FOCUS_LAT, 0.0);
         focusLng        = getIntent().getDoubleExtra(EXTRA_FOCUS_LNG, 0.0);
 
-        // Directions progress bar (horizontal, shown during API call)
         directionsProgress = binding.directionsProgress;
 
         // Bottom sheet
         bottomSheetBehavior = BottomSheetBehavior.from(binding.bottomSheet);
         bottomSheetBehavior.setState(BottomSheetBehavior.STATE_HIDDEN);
 
-        // "View & Book" button
-        binding.btnViewProvider.setOnClickListener(v -> {
-            if (selectedProvider != null) {
-                Intent intent = new Intent(this, ProviderDetailActivity.class);
-                intent.putExtra("provider_id", selectedProvider.getUid());
-                startActivity(intent);
-            }
-        });
+        if (isDeliveryMode) {
+            // ── DELIVERY MODE setup ────────────────────────────────────────
+            if (getSupportActionBar() != null)
+                getSupportActionBar().setTitle("Delivery Route");
 
-        // "Get Directions" button
-        binding.btnGetDirections.setOnClickListener(v -> fetchDirections());
+            // Hide provider-browsing UI elements
+            binding.tvProviderCount.setVisibility(View.GONE);
 
-        // Map
+            // Bottom sheet action row: show Directions, hide View & Book
+            binding.btnGetDirections.setVisibility(View.VISIBLE);
+            binding.btnViewProvider.setVisibility(View.GONE);
+
+            // Pre-populate bottom sheet with destination info
+            binding.tvSheetBusinessName.setText(
+                    destLabel != null && !destLabel.isEmpty() ? destLabel : "Customer Location");
+            binding.tvSheetName.setText("Tap 'Directions' to start navigation");
+            binding.tvSheetAddress.setText(destAddress != null ? destAddress : "Address not available");
+            binding.tvSheetRating.setVisibility(View.GONE);
+
+            // Directions button → fetch route from provider GPS to customer address
+            binding.btnGetDirections.setOnClickListener(v -> fetchDeliveryRoute());
+
+        } else {
+            // ── USER BROWSING MODE setup ───────────────────────────────────
+            if (getSupportActionBar() != null)
+                getSupportActionBar().setTitle("Nearby Providers");
+
+            // Hide the Directions button entirely — users browse only, no routing
+            binding.btnGetDirections.setVisibility(View.GONE);
+            binding.btnViewProvider.setVisibility(View.VISIBLE);
+
+            binding.btnViewProvider.setOnClickListener(v -> {
+                if (selectedProvider != null) {
+                    Intent intent = new Intent(this, ProviderDetailActivity.class);
+                    intent.putExtra("provider_id", selectedProvider.getUid());
+                    startActivity(intent);
+                }
+            });
+        }
+
+        // Map fragment
         SupportMapFragment mapFragment = (SupportMapFragment)
                 getSupportFragmentManager().findFragmentById(R.id.map_fragment);
         if (mapFragment != null) mapFragment.getMapAsync(this);
     }
 
-    // ── Map ready ─────────────────────────────────────────────────────────
+    // ── Map ready ──────────────────────────────────────────────────────────
 
     @Override
     public void onMapReady(@NonNull GoogleMap googleMap) {
@@ -155,7 +208,6 @@ public class ProvidersMapActivity extends AppCompatActivity implements OnMapRead
         map.getUiSettings().setCompassEnabled(true);
         map.moveCamera(CameraUpdateFactory.newLatLngZoom(SRI_LANKA, ZOOM_COUNTRY));
 
-        // Push zoom controls above nav bar
         ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (v, insets) -> {
             int navBottom = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom;
             int padding   = navBottom + (int)(16 * getResources().getDisplayMetrics().density);
@@ -163,46 +215,51 @@ public class ProvidersMapActivity extends AppCompatActivity implements OnMapRead
             return insets;
         });
 
-        // Tap marker → show bottom sheet
-        map.setOnMarkerClickListener(marker -> {
-            String pid = (String) marker.getTag();
-            if (pid != null) {
-                Provider p = markerProviderMap.get(pid);
-                if (p != null) showProviderBottomSheet(p);
-            }
-            return true;
-        });
-
-        // Tap map → collapse sheet & clear route
         map.setOnMapClickListener(latLng -> {
-            bottomSheetBehavior.setState(BottomSheetBehavior.STATE_HIDDEN);
-            clearRoute();
+            if (!isDeliveryMode) {
+                bottomSheetBehavior.setState(BottomSheetBehavior.STATE_HIDDEN);
+                clearRoute();
+            }
         });
 
-        // Enable My Location layer if permission granted
         enableMyLocation();
 
-        // Observe providers
-        providerViewModel.approvedProviders.observe(this, resource -> {
-            if (resource.isSuccess() && resource.data != null) {
-                plotProviders(resource.data);
-                // Auto-focus on provider if launched from ProviderDetailActivity
-                if (focusProviderId != null) {
-                    Provider target = markerProviderMap.get(focusProviderId);
-                    if (target != null) {
-                        showProviderBottomSheet(target);
-                    } else if (focusLat != 0.0 || focusLng != 0.0) {
-                        map.animateCamera(CameraUpdateFactory
-                                .newLatLngZoom(new LatLng(focusLat, focusLng), ZOOM_PROVIDER));
-                    }
-                    focusProviderId = null;
+        if (isDeliveryMode) {
+            // Delivery mode: no provider list needed. Show the bottom sheet immediately
+            // and start auto-fetching the route.
+            bottomSheetBehavior.setState(BottomSheetBehavior.STATE_EXPANDED);
+            fetchDeliveryRoute();
+        } else {
+            // User browsing: load all providers
+            map.setOnMarkerClickListener(marker -> {
+                String pid = (String) marker.getTag();
+                if (pid != null) {
+                    Provider p = markerProviderMap.get(pid);
+                    if (p != null) showProviderBottomSheet(p);
                 }
-            }
-        });
-        providerViewModel.loadApprovedProviders();
+                return true;
+            });
+
+            providerViewModel.approvedProviders.observe(this, resource -> {
+                if (resource.isSuccess() && resource.data != null) {
+                    plotProviders(resource.data);
+                    if (focusProviderId != null) {
+                        Provider target = markerProviderMap.get(focusProviderId);
+                        if (target != null) {
+                            showProviderBottomSheet(target);
+                        } else if (focusLat != 0.0 || focusLng != 0.0) {
+                            map.animateCamera(CameraUpdateFactory
+                                    .newLatLngZoom(new LatLng(focusLat, focusLng), ZOOM_PROVIDER));
+                        }
+                        focusProviderId = null;
+                    }
+                }
+            });
+            providerViewModel.loadApprovedProviders();
+        }
     }
 
-    // ── Provider markers ──────────────────────────────────────────────────
+    // ── Provider markers (user browsing mode) ──────────────────────────────
 
     private void plotProviders(List<Provider> providers) {
         map.clear();
@@ -211,7 +268,7 @@ public class ProvidersMapActivity extends AppCompatActivity implements OnMapRead
 
         for (Provider p : providers) {
             if (!p.hasLocation()) continue;
-            LatLng pos    = new LatLng(p.getLatitude(), p.getLongitude());
+            LatLng pos = new LatLng(p.getLatitude(), p.getLongitude());
             Marker marker = map.addMarker(new MarkerOptions()
                     .position(pos)
                     .title(p.getBusinessName() != null ? p.getBusinessName() : p.getName())
@@ -229,11 +286,10 @@ public class ProvidersMapActivity extends AppCompatActivity implements OnMapRead
         binding.tvProviderCount.setVisibility(View.VISIBLE);
     }
 
-    // ── Bottom sheet ──────────────────────────────────────────────────────
+    // ── Bottom sheet (user browsing mode) ─────────────────────────────────
 
     private void showProviderBottomSheet(Provider p) {
         selectedProvider = p;
-
         binding.tvSheetBusinessName.setText(
                 p.getBusinessName() != null && !p.getBusinessName().isEmpty()
                         ? p.getBusinessName() : p.getName());
@@ -241,30 +297,26 @@ public class ProvidersMapActivity extends AppCompatActivity implements OnMapRead
         binding.tvSheetAddress.setText(
                 p.getAddress() != null && !p.getAddress().isEmpty()
                         ? p.getAddress() : "Location available");
+        binding.tvSheetRating.setVisibility(View.VISIBLE);
         binding.tvSheetRating.setText(
                 p.getTotalRatings() > 0
                         ? String.format("★ %.1f  (%d ratings)", p.getRating(), p.getTotalRatings())
                         : "No ratings yet");
-
-        // Reset directions info
         binding.tvDirectionsInfo.setVisibility(View.GONE);
         binding.tvDirectionsInfo.setText("");
-
         bottomSheetBehavior.setState(BottomSheetBehavior.STATE_EXPANDED);
         map.animateCamera(CameraUpdateFactory
                 .newLatLngZoom(new LatLng(p.getLatitude(), p.getLongitude()), ZOOM_PROVIDER));
     }
 
-    // ── Directions ────────────────────────────────────────────────────────
+    // ── Delivery mode: route provider GPS → customer address ───────────────
 
-    private void fetchDirections() {
-        if (selectedProvider == null) return;
-        if (!selectedProvider.hasLocation()) {
-            Toast.makeText(this, "Provider has no location set", Toast.LENGTH_SHORT).show();
+    private void fetchDeliveryRoute() {
+        if (destAddress == null || destAddress.isEmpty()) {
+            Toast.makeText(this, "No delivery address available", Toast.LENGTH_SHORT).show();
             return;
         }
 
-        // Step 1: check location permission
         if (ContextCompat.checkSelfPermission(this,
                 Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
             ActivityCompat.requestPermissions(this,
@@ -272,61 +324,41 @@ public class ProvidersMapActivity extends AppCompatActivity implements OnMapRead
             return;
         }
 
-        // Step 2: check location settings (prompts user to turn on GPS if off)
         LocationRequest checkReq = new LocationRequest.Builder(
                 Priority.PRIORITY_HIGH_ACCURACY, 5000).build();
         LocationSettingsRequest settingsReq = new LocationSettingsRequest.Builder()
                 .addLocationRequest(checkReq)
-                .setAlwaysShow(true)   // forces the dialog even if "never ask again" was tapped
+                .setAlwaysShow(true)
                 .build();
 
-        SettingsClient settingsClient = com.google.android.gms.location.LocationServices
-                .getSettingsClient(this);
+        SettingsClient settingsClient = LocationServices.getSettingsClient(this);
         settingsClient.checkLocationSettings(settingsReq)
-                .addOnSuccessListener(response -> {
-                    // GPS is on — proceed to get location
-                    startLocationAndRoute();
-                })
+                .addOnSuccessListener(r -> startDeliveryLocationAndRoute())
                 .addOnFailureListener(e -> {
                     if (e instanceof ResolvableApiException) {
-                        // Show the system dialog asking user to turn on location
                         try {
-                            ((ResolvableApiException) e).startResolutionForResult(
-                                    ProvidersMapActivity.this, LOC_SETTINGS_RC);
+                            ((ResolvableApiException) e).startResolutionForResult(this, LOC_SETTINGS_RC);
                         } catch (IntentSender.SendIntentException ex) {
                             binding.tvDirectionsInfo.setText("Could not open location settings.");
                             binding.tvDirectionsInfo.setVisibility(View.VISIBLE);
                         }
-                    } else {
-                        binding.tvDirectionsInfo.setText("Location unavailable: " + e.getMessage());
-                        binding.tvDirectionsInfo.setVisibility(View.VISIBLE);
                     }
                 });
     }
 
-    private void startLocationAndRoute() {
+    @android.annotation.SuppressLint("MissingPermission")
+    private void startDeliveryLocationAndRoute() {
         directionsProgress.setVisibility(View.VISIBLE);
         binding.btnGetDirections.setEnabled(false);
         binding.tvDirectionsInfo.setText("Getting your location…");
         binding.tvDirectionsInfo.setVisibility(View.VISIBLE);
 
-        if (ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED && ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
-            // TODO: Consider calling
-            //    ActivityCompat#requestPermissions
-            // here to request the missing permissions, and then overriding
-            //   public void onRequestPermissionsResult(int requestCode, String[] permissions,
-            //                                          int[] grantResults)
-            // to handle the case where the user grants the permission. See the documentation
-            // for ActivityCompat#requestPermissions for more details.
-            return;
-        }
         fusedClient.getLastLocation().addOnSuccessListener(location -> {
             if (location == null) {
-                android.util.Log.d("ProvidersMap", "getLastLocation null, requesting fresh fix");
-                requestFreshLocation();
+                requestFreshDeliveryLocation();
                 return;
             }
-            drawRoute(location, selectedProvider);
+            drawDeliveryRoute(location);
         }).addOnFailureListener(e -> {
             directionsProgress.setVisibility(View.GONE);
             binding.btnGetDirections.setEnabled(true);
@@ -334,47 +366,65 @@ public class ProvidersMapActivity extends AppCompatActivity implements OnMapRead
         });
     }
 
-    private void drawRoute(Location userLocation, Provider provider) {
+    /**
+     * Routes from the provider's current GPS to the customer's delivery address string.
+     * Uses the Directions API with the address as the destination — no lat/lng needed
+     * for the destination, the API geocodes it automatically.
+     */
+    private void drawDeliveryRoute(Location providerLocation) {
         String apiKey = BuildConfig.DIRECTIONS_API_KEY;
-        DirectionsHelper.getRoute(
-                userLocation.getLatitude(), userLocation.getLongitude(),
-                provider.getLatitude(),     provider.getLongitude(),
+
+        // We route provider GPS → customer address.
+        // DirectionsHelper.getRoute takes lat/lng for both points, so we use the
+        // address-as-destination variant of the Directions API URL directly.
+        // We extend DirectionsHelper's URL to accept a String destination.
+        DirectionsHelper.getRouteToAddress(
+                providerLocation.getLatitude(), providerLocation.getLongitude(),
+                destAddress,
                 apiKey,
                 new DirectionsHelper.DirectionsCallback() {
-
                     @Override
                     public void onSuccess(List<LatLng> points, String summary,
-                                          String duration, String distance) {
+                                         String duration, String distance) {
                         directionsProgress.setVisibility(View.GONE);
                         binding.btnGetDirections.setEnabled(true);
-
-                        // Clear previous route
                         clearRoute();
 
                         // Draw polyline
                         currentRoute = map.addPolyline(new PolylineOptions()
                                 .addAll(points)
                                 .width(12f)
-                                .color(0xFF226487)   // md_theme_primary
+                                .color(0xFF226487)
                                 .geodesic(true));
 
-                        // Add user marker
+                        // Provider's current location marker (green = "you are here")
                         map.addMarker(new MarkerOptions()
-                                .position(new LatLng(userLocation.getLatitude(),
-                                        userLocation.getLongitude()))
-                                .title("You are here")
+                                .position(new LatLng(
+                                        providerLocation.getLatitude(),
+                                        providerLocation.getLongitude()))
+                                .title("Your location")
                                 .icon(BitmapDescriptorFactory.defaultMarker(
                                         BitmapDescriptorFactory.HUE_GREEN)));
 
-                        // Fit camera to show full route
+                        // Customer destination marker (red)
+                        if (!points.isEmpty()) {
+                            LatLng dest = points.get(points.size() - 1);
+                            map.addMarker(new MarkerOptions()
+                                    .position(dest)
+                                    .title(destLabel != null ? destLabel : "Customer")
+                                    .snippet(destAddress)
+                                    .icon(BitmapDescriptorFactory.defaultMarker(
+                                            BitmapDescriptorFactory.HUE_RED)));
+                        }
+
+                        // Fit camera to full route
                         com.google.android.gms.maps.model.LatLngBounds.Builder bounds =
                                 new com.google.android.gms.maps.model.LatLngBounds.Builder();
                         for (LatLng pt : points) bounds.include(pt);
                         int pad = (int)(60 * getResources().getDisplayMetrics().density);
-                        map.animateCamera(CameraUpdateFactory
-                                .newLatLngBounds(bounds.build(), pad));
+                        map.animateCamera(CameraUpdateFactory.newLatLngBounds(bounds.build(), pad));
 
-                        // Show summary
+                        // Show route summary
                         String info = "🚗  " + duration + "  •  " + distance;
                         if (!summary.isEmpty()) info += "  via " + summary;
                         binding.tvDirectionsInfo.setText(info);
@@ -387,29 +437,27 @@ public class ProvidersMapActivity extends AppCompatActivity implements OnMapRead
                         binding.btnGetDirections.setEnabled(true);
                         binding.tvDirectionsInfo.setText("Could not get directions: " + error);
                         binding.tvDirectionsInfo.setVisibility(View.VISIBLE);
-                        Toast.makeText(ProvidersMapActivity.this,
-                                "Directions unavailable", Toast.LENGTH_SHORT).show();
                     }
                 });
     }
 
     @android.annotation.SuppressLint("MissingPermission")
-    private void requestFreshLocation() {
+    private void requestFreshDeliveryLocation() {
         LocationRequest req = new LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 5000)
                 .setMaxUpdates(1)
                 .setWaitForAccurateLocation(false)
                 .build();
         fusedClient.requestLocationUpdates(req, new LocationCallback() {
             @Override
-            public void onLocationResult(@androidx.annotation.NonNull LocationResult result) {
+            public void onLocationResult(@NonNull LocationResult result) {
                 fusedClient.removeLocationUpdates(this);
                 Location loc = result.getLastLocation();
                 if (loc != null) {
-                    drawRoute(loc, selectedProvider);
+                    drawDeliveryRoute(loc);
                 } else {
                     directionsProgress.setVisibility(View.GONE);
                     binding.btnGetDirections.setEnabled(true);
-                    binding.tvDirectionsInfo.setText("Could not determine your location. Make sure GPS is on.");
+                    binding.tvDirectionsInfo.setText("Could not determine your location.");
                     binding.tvDirectionsInfo.setVisibility(View.VISIBLE);
                 }
             }
@@ -423,7 +471,7 @@ public class ProvidersMapActivity extends AppCompatActivity implements OnMapRead
         }
     }
 
-    // ── Location permission ───────────────────────────────────────────────
+    // ── Location permission ────────────────────────────────────────────────
 
     private void enableMyLocation() {
         if (ContextCompat.checkSelfPermission(this,
@@ -441,26 +489,17 @@ public class ProvidersMapActivity extends AppCompatActivity implements OnMapRead
                 && grantResults.length > 0
                 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
             enableMyLocation();
-            fetchDirections(); // retry now that we have permission
+            if (isDeliveryMode) fetchDeliveryRoute();
         } else {
-            Toast.makeText(this, "Location permission needed for directions",
-                    Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Location permission needed", Toast.LENGTH_SHORT).show();
         }
     }
 
     @Override
-    protected void onActivityResult(int requestCode, int resultCode, android.content.Intent data) {
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == LOC_SETTINGS_RC) {
-            if (resultCode == RESULT_OK) {
-                // User turned location on — retry
-                startLocationAndRoute();
-            } else {
-                directionsProgress.setVisibility(View.GONE);
-                binding.btnGetDirections.setEnabled(true);
-                binding.tvDirectionsInfo.setText("Location is required for directions.");
-                binding.tvDirectionsInfo.setVisibility(View.VISIBLE);
-            }
+        if (requestCode == LOC_SETTINGS_RC && resultCode == RESULT_OK) {
+            if (isDeliveryMode) startDeliveryLocationAndRoute();
         }
     }
 

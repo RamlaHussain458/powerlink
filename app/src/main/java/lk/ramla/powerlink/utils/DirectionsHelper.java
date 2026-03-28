@@ -47,42 +47,63 @@ public class DirectionsHelper {
                         + "&destination=" + destLat   + "," + destLng
                         + "&mode=driving"
                         + "&key="         + apiKey;
-
-                Log.d(TAG, "Requesting URL: " + urlStr);
-
-                URL url = new URL(urlStr);
-                HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-                conn.setRequestMethod("GET");
-                conn.setConnectTimeout(10_000);
-                conn.setReadTimeout(10_000);
-
-                int code = conn.getResponseCode();
-                if (code != HttpURLConnection.HTTP_OK) {
-                    Log.e(TAG, "HTTP error code: " + code);
-                    deliverFailure(callback, "HTTP error: " + code);
-                    return;
-                }
-
-                // Read response
-                BufferedReader reader = new BufferedReader(
-                        new InputStreamReader(conn.getInputStream()));
-                StringBuilder sb = new StringBuilder();
-                String line;
-                while ((line = reader.readLine()) != null) sb.append(line);
-                reader.close();
-                conn.disconnect();
-
-                // ← KEY DEBUG LINE: shows full API response in Logcat
-                Log.d(TAG, "API response: " + sb.toString());
-
-                // Parse JSON
-                parseAndDeliver(sb.toString(), callback);
-
+                fetchAndParse(urlStr, callback);
             } catch (Exception e) {
                 Log.e(TAG, "Directions request failed", e);
                 deliverFailure(callback, e.getMessage());
             }
         });
+    }
+
+    /**
+     * Variant that accepts a free-text destination address instead of lat/lng.
+     * The Directions API geocodes the address automatically.
+     * Used by ProvidersMapActivity in delivery mode (provider → customer address).
+     */
+    public static void getRouteToAddress(double originLat, double originLng,
+                                         String destAddress,
+                                         String apiKey,
+                                         DirectionsCallback callback) {
+        executor.execute(() -> {
+            try {
+                String encodedDest = java.net.URLEncoder.encode(destAddress, "UTF-8");
+                String urlStr = BASE_URL
+                        + "?origin="      + originLat + "," + originLng
+                        + "&destination=" + encodedDest
+                        + "&mode=driving"
+                        + "&key="         + apiKey;
+                fetchAndParse(urlStr, callback);
+            } catch (Exception e) {
+                Log.e(TAG, "Directions (address) request failed", e);
+                deliverFailure(callback, e.getMessage());
+            }
+        });
+    }
+
+    private static void fetchAndParse(String urlStr, DirectionsCallback callback) {
+        try {
+            Log.d(TAG, "Requesting URL: " + urlStr);
+            URL url = new URL(urlStr);
+            HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+            conn.setRequestMethod("GET");
+            conn.setConnectTimeout(10_000);
+            conn.setReadTimeout(10_000);
+            int code = conn.getResponseCode();
+            if (code != HttpURLConnection.HTTP_OK) {
+                deliverFailure(callback, "HTTP error: " + code);
+                return;
+            }
+            BufferedReader reader = new BufferedReader(new InputStreamReader(conn.getInputStream()));
+            StringBuilder sb = new StringBuilder();
+            String line;
+            while ((line = reader.readLine()) != null) sb.append(line);
+            reader.close();
+            conn.disconnect();
+            parseAndDeliver(sb.toString(), callback);
+        } catch (Exception e) {
+            Log.e(TAG, "fetchAndParse failed", e);
+            deliverFailure(callback, e.getMessage());
+        }
     }
 
     private static void parseAndDeliver(String json, DirectionsCallback callback) {

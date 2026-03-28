@@ -2,9 +2,8 @@
 <!--
     activity_register.xml
     Root is a ScrollView so the ENTIRE screen (hero + form) scrolls together.
-    The hero is inside the scroll, so negative-margin clipping never occurs.
-    The card overlap effect is achieved with a FrameLayout that lets the card
-    sit 36dp above its natural position without being clipped.
+    FIX: Hero section changed from fixed 230dp to wrap_content with minHeight
+    so the subtitle text is never clipped on any screen size.
 -->
 <ScrollView
     xmlns:android="http://schemas.android.com/apk/res/android"
@@ -21,9 +20,12 @@
         android:orientation="vertical">
 
         <!-- ── Hero gradient section ── -->
+        <!-- FIX: was android:layout_height="230dp" — now wrap_content + minHeight
+             so text is never cut off regardless of font scale or screen density -->
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="230dp"
+            android:layout_height="wrap_content"
+            android:minHeight="220dp"
             android:orientation="vertical"
             android:gravity="center"
             android:paddingTop="52dp"
