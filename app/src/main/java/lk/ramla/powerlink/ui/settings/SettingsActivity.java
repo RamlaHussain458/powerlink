@@ -54,9 +54,13 @@ public class SettingsActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         binding = ActivitySettingsBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
 
         setSupportActionBar(binding.toolbar);
-        if (getSupportActionBar() != null) getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+        if (getSupportActionBar() != null) {
+            getSupportActionBar().setTitle("Settings");
+            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+        }
 
         prefs         = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
         authViewModel = new ViewModelProvider(this).get(AuthViewModel.class);

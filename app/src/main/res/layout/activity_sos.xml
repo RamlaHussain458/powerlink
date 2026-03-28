@@ -12,103 +12,146 @@
 -->
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="@color/white"
-    android:gravity="center_horizontal">
+    android:background="@color/md_theme_background"
+    android:fitsSystemWindows="true">
 
-    <!-- Red warning banner — shown only on low battery -->
+    <!-- Red warning banner — shown only on low battery, pinned at top -->
     <TextView
         android:id="@+id/tvSosBatteryWarning"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:padding="12dp"
-        android:textColor="@color/white"
+        android:padding="14dp"
+        android:textColor="@color/md_theme_onError"
         android:textStyle="bold"
         android:textAlignment="center"
-        android:background="#D32F2F"
+        android:textSize="14sp"
+        android:background="@color/md_theme_error"
         android:visibility="gone"
         android:text="⚠️ Low battery — call may disconnect soon"/>
 
-    <!-- SOS icon -->
-    <ImageView
-        android:layout_width="96dp"
-        android:layout_height="96dp"
-        android:layout_marginTop="32dp"
-        android:src="@drawable/ic_sos"
-        android:contentDescription="SOS"/>
-
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:text="Emergency SOS"
-        android:textSize="24sp"
-        android:textStyle="bold"
-        android:textColor="#D32F2F"/>
-
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:text="Impact detected. Are you okay?"
-        android:textSize="14sp"
-        android:textColor="#757575"/>
-
-    <!-- Divider -->
-    <View
+    <!-- Centred content block fills remaining height -->
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:layout_marginTop="24dp"
-        android:layout_marginBottom="16dp"
-        android:background="#E0E0E0"/>
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:gravity="center"
+        android:padding="28dp">
 
-    <!-- Battery info -->
-    <TextView
-        android:id="@+id/tvSosBatteryValue"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:textSize="16sp"
-        android:textColor="#424242"/>
+        <!-- SOS Icon in error-tinted circle -->
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="120dp"
+            android:layout_height="120dp"
+            app:cardCornerRadius="60dp"
+            app:cardBackgroundColor="@color/md_theme_errorContainer"
+            app:cardElevation="0dp">
 
-    <TextView
-        android:id="@+id/tvSosChargingState"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:textSize="14sp"
-        android:textColor="#757575"/>
+            <ImageView
+                android:layout_width="64dp"
+                android:layout_height="64dp"
+                android:layout_gravity="center"
+                android:src="@drawable/ic_sos"
+                app:tint="@color/md_theme_error"
+                android:contentDescription="SOS"/>
+        </com.google.android.material.card.MaterialCardView>
 
-    <!-- Emergency contact -->
-    <TextView
-        android:id="@+id/tvSosEmergencyContact"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="24dp"
-        android:textSize="16sp"
-        android:textColor="#212121"
-        android:text="Loading contact..."/>
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="Emergency SOS"
+            android:textSize="26sp"
+            android:textStyle="bold"
+            android:textColor="@color/md_theme_error"/>
 
-    <!-- Call button -->
-    <Button
-        android:id="@+id/btnSosCall"
-        android:layout_width="280dp"
-        android:layout_height="56dp"
-        android:layout_marginTop="24dp"
-        android:text="📞  Call Emergency Contact"
-        android:textSize="16sp"
-        android:backgroundTint="#D32F2F"
-        android:enabled="false"/>
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="Impact detected. Are you okay?"
+            android:textSize="15sp"
+            android:gravity="center"
+            android:textColor="@color/md_theme_onSurfaceVariant"/>
 
-    <!-- I'm OK button -->
-    <Button
-        android:id="@+id/btnSosDismiss"
-        style="@style/Widget.Material3.Button.OutlinedButton"
-        android:layout_width="280dp"
-        android:layout_height="56dp"
-        android:layout_marginTop="12dp"
-        android:text="I'm OK — Dismiss"
-        android:textSize="16sp"/>
+        <!-- Divider -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="28dp"
+            android:layout_marginBottom="20dp"
+            android:background="@color/md_theme_outlineVariant"/>
 
+        <!-- Battery info card -->
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:cardCornerRadius="16dp"
+            app:cardBackgroundColor="@color/md_theme_surfaceContainerHigh"
+            app:cardElevation="0dp"
+            android:layout_marginBottom="24dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp"
+                android:gravity="center">
+
+                <TextView
+                    android:id="@+id/tvSosBatteryValue"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textSize="16sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/md_theme_onSurface"/>
+
+                <TextView
+                    android:id="@+id/tvSosChargingState"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:textSize="14sp"
+                    android:textColor="@color/md_theme_onSurfaceVariant"/>
+
+                <!-- Emergency contact -->
+                <TextView
+                    android:id="@+id/tvSosEmergencyContact"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:textSize="15sp"
+                    android:textColor="@color/md_theme_onSurface"
+                    android:text="Loading contact..."/>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Call button -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSosCall"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:text="📞  Call Emergency Contact"
+            android:textSize="15sp"
+            android:backgroundTint="@color/md_theme_error"
+            android:textColor="@color/md_theme_onError"
+            app:cornerRadius="16dp"
+            android:enabled="false"/>
+
+        <!-- I'm OK button -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSosDismiss"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="12dp"
+            android:text="I'm OK — Dismiss"
+            android:textSize="15sp"
+            app:strokeColor="@color/md_theme_outline"
+            app:cornerRadius="16dp"/>
+
+    </LinearLayout>
 </LinearLayout>

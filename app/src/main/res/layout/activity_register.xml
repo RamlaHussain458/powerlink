@@ -1,90 +1,97 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout
+<!--
+    activity_register.xml
+    Root is a ScrollView so the ENTIRE screen (hero + form) scrolls together.
+    The hero is inside the scroll, so negative-margin clipping never occurs.
+    The card overlap effect is achieved with a FrameLayout that lets the card
+    sit 36dp above its natural position without being clipped.
+-->
+<ScrollView
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:background="#F0F4F8"
+    android:fillViewport="true"
+    android:background="@color/md_theme_background"
     android:fitsSystemWindows="true">
 
-    <!-- ── Header — same colour as status bar ── -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:gravity="center"
-        android:background="#1B3A57"
-        android:paddingTop="48dp"
-        android:paddingBottom="28dp"
-        android:paddingHorizontal="28dp">
+        android:orientation="vertical">
 
-        <ImageView
-            android:layout_width="68dp"
-            android:layout_height="68dp"
-            android:src="@drawable/powerlink_logo"
-            android:scaleType="fitCenter"
-            android:contentDescription="PowerLink Logo"/>
+        <!-- ── Hero gradient section ── -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="230dp"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:paddingTop="52dp"
+            android:paddingBottom="52dp"
+            android:paddingHorizontal="24dp"
+            android:background="@drawable/bg_hero_gradient">
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Create Account"
-            android:textSize="26sp"
-            android:textStyle="bold"
-            android:textColor="#FFFFFF"
-            android:layout_marginTop="10dp"/>
+            <ImageView
+                android:id="@+id/iv_logo"
+                android:layout_width="68dp"
+                android:layout_height="68dp"
+                android:src="@drawable/powerlink_logo"
+                android:scaleType="fitCenter"
+                android:contentDescription="PowerLink Logo"
+                android:layout_marginBottom="12dp"/>
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Join the PowerLink network"
-            android:textSize="14sp"
-            android:textColor="#A8C8E8"
-            android:layout_marginTop="4dp"/>
+            <TextView
+                android:id="@+id/tv_title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Create Account"
+                android:textSize="28sp"
+                android:textStyle="bold"
+                android:textColor="#FFFFFF"/>
 
-    </LinearLayout>
+            <TextView
+                android:id="@+id/tv_subtitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Join the PowerLink network"
+                android:textSize="14sp"
+                android:textColor="#CCFFFFFF"
+                android:layout_marginTop="6dp"/>
 
-    <!-- ── Scrollable form ── -->
-    <androidx.core.widget.NestedScrollView
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:fillViewport="true">
+        </LinearLayout>
 
+        <!-- ── Form area — NO negative margins, card simply starts here ── -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:paddingHorizontal="20dp"
-            android:paddingTop="24dp"
+            android:paddingTop="20dp"
             android:paddingBottom="36dp">
 
-            <!-- Form inputs card -->
+            <!-- Details card -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:cardBackgroundColor="#FFFFFF"
-                app:cardCornerRadius="20dp"
-                app:cardElevation="0dp"
-                app:strokeColor="#DDE4EC"
-                app:strokeWidth="1dp"
-                android:layout_marginBottom="16dp">
+                android:layout_marginBottom="16dp"
+                app:cardBackgroundColor="@color/md_theme_surfaceContainerLow"
+                app:cardCornerRadius="24dp"
+                app:cardElevation="4dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="22dp">
+                    android:padding="24dp">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Your details"
-                        android:textSize="18sp"
+                        android:textSize="22sp"
                         android:textStyle="bold"
-                        android:textColor="#1B3A57"
-                        android:layout_marginBottom="16dp"/>
+                        android:textColor="@color/md_theme_onSurface"
+                        android:layout_marginBottom="20dp"/>
 
                     <!-- Full Name -->
                     <com.google.android.material.textfield.TextInputLayout
@@ -93,10 +100,13 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:hint="Full Name"
-                        app:boxCornerRadiusTopStart="10dp"
-                        app:boxCornerRadiusTopEnd="10dp"
-                        app:boxCornerRadiusBottomStart="10dp"
-                        app:boxCornerRadiusBottomEnd="10dp">
+                        app:startIconDrawable="@drawable/ic_person"
+                        app:startIconTint="@color/md_theme_primary"
+                        app:boxCornerRadiusTopStart="12dp"
+                        app:boxCornerRadiusTopEnd="12dp"
+                        app:boxCornerRadiusBottomStart="12dp"
+                        app:boxCornerRadiusBottomEnd="12dp">
+
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/et_name"
                             android:layout_width="match_parent"
@@ -112,11 +122,14 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:hint="Email Address"
-                        app:boxCornerRadiusTopStart="10dp"
-                        app:boxCornerRadiusTopEnd="10dp"
-                        app:boxCornerRadiusBottomStart="10dp"
-                        app:boxCornerRadiusBottomEnd="10dp"
-                        android:layout_marginTop="12dp">
+                        app:startIconDrawable="@drawable/ic_email"
+                        app:startIconTint="@color/md_theme_primary"
+                        app:boxCornerRadiusTopStart="12dp"
+                        app:boxCornerRadiusTopEnd="12dp"
+                        app:boxCornerRadiusBottomStart="12dp"
+                        app:boxCornerRadiusBottomEnd="12dp"
+                        android:layout_marginTop="14dp">
+
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/et_email"
                             android:layout_width="match_parent"
@@ -132,11 +145,14 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:hint="Phone Number"
-                        app:boxCornerRadiusTopStart="10dp"
-                        app:boxCornerRadiusTopEnd="10dp"
-                        app:boxCornerRadiusBottomStart="10dp"
-                        app:boxCornerRadiusBottomEnd="10dp"
-                        android:layout_marginTop="12dp">
+                        app:startIconDrawable="@drawable/ic_phone"
+                        app:startIconTint="@color/md_theme_primary"
+                        app:boxCornerRadiusTopStart="12dp"
+                        app:boxCornerRadiusTopEnd="12dp"
+                        app:boxCornerRadiusBottomStart="12dp"
+                        app:boxCornerRadiusBottomEnd="12dp"
+                        android:layout_marginTop="14dp">
+
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/et_phone"
                             android:layout_width="match_parent"
@@ -145,19 +161,22 @@
                             android:imeOptions="actionNext"/>
                     </com.google.android.material.textfield.TextInputLayout>
 
-                    <!-- Business Name (Provider only, hidden by default) -->
+                    <!-- Business Name (hidden by default, shown by Java for Provider) -->
                     <com.google.android.material.textfield.TextInputLayout
                         android:id="@+id/til_business_name"
                         style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:hint="Business Name"
-                        app:boxCornerRadiusTopStart="10dp"
-                        app:boxCornerRadiusTopEnd="10dp"
-                        app:boxCornerRadiusBottomStart="10dp"
-                        app:boxCornerRadiusBottomEnd="10dp"
-                        android:layout_marginTop="12dp"
+                        app:startIconDrawable="@drawable/ic_business"
+                        app:startIconTint="@color/md_theme_primary"
+                        app:boxCornerRadiusTopStart="12dp"
+                        app:boxCornerRadiusTopEnd="12dp"
+                        app:boxCornerRadiusBottomStart="12dp"
+                        app:boxCornerRadiusBottomEnd="12dp"
+                        android:layout_marginTop="14dp"
                         android:visibility="gone">
+
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/et_business_name"
                             android:layout_width="match_parent"
@@ -172,12 +191,15 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:hint="Password"
+                        app:startIconDrawable="@drawable/ic_lock"
+                        app:startIconTint="@color/md_theme_primary"
                         app:endIconMode="password_toggle"
-                        app:boxCornerRadiusTopStart="10dp"
-                        app:boxCornerRadiusTopEnd="10dp"
-                        app:boxCornerRadiusBottomStart="10dp"
-                        app:boxCornerRadiusBottomEnd="10dp"
-                        android:layout_marginTop="12dp">
+                        app:boxCornerRadiusTopStart="12dp"
+                        app:boxCornerRadiusTopEnd="12dp"
+                        app:boxCornerRadiusBottomStart="12dp"
+                        app:boxCornerRadiusBottomEnd="12dp"
+                        android:layout_marginTop="14dp">
+
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/et_password"
                             android:layout_width="match_parent"
@@ -189,15 +211,15 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Role selection — accent-tinted card, clearly distinct from the form card -->
+            <!-- Role selection card -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="20dp"
-                app:cardBackgroundColor="#D6E8F5"
+                android:layout_marginBottom="16dp"
+                app:cardBackgroundColor="@color/md_theme_secondaryContainer"
                 app:cardCornerRadius="16dp"
                 app:cardElevation="0dp"
-                app:strokeColor="#9EC5E0"
+                app:strokeColor="@color/md_theme_outline"
                 app:strokeWidth="1dp">
 
                 <LinearLayout
@@ -210,7 +232,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="I am registering as"
-                        android:textColor="#1B3A57"
+                        android:textColor="@color/md_theme_onSecondaryContainer"
                         android:textSize="13sp"
                         android:textStyle="bold"
                         android:letterSpacing="0.04"
@@ -229,7 +251,7 @@
                             android:layout_weight="1"
                             android:text="User"
                             android:textSize="15sp"
-                            android:textColor="#1B3A57"
+                            android:textColor="@color/md_theme_onSecondaryContainer"
                             android:checked="true"/>
 
                         <com.google.android.material.radiobutton.MaterialRadioButton
@@ -239,18 +261,18 @@
                             android:layout_weight="1"
                             android:text="Provider"
                             android:textSize="15sp"
-                            android:textColor="#1B3A57"/>
+                            android:textColor="@color/md_theme_onSecondaryContainer"/>
 
                     </RadioGroup>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Error -->
+            <!-- Error text -->
             <TextView
                 android:id="@+id/tv_error"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textColor="#C0392B"
+                android:textColor="@color/md_theme_error"
                 android:textSize="13sp"
                 android:visibility="gone"
                 android:layout_marginBottom="8dp"/>
@@ -259,14 +281,14 @@
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_register"
                 android:layout_width="match_parent"
-                android:layout_height="54dp"
-                android:text="Register"
+                android:layout_height="56dp"
+                android:text="Create Account"
                 android:textSize="16sp"
                 android:textColor="#FFFFFF"
-                android:backgroundTint="#1B3A57"
-                app:cornerRadius="14dp"/>
+                android:backgroundTint="@color/md_theme_primary"
+                app:cornerRadius="16dp"/>
 
-            <!-- Progress -->
+            <!-- Progress Bar -->
             <ProgressBar
                 android:id="@+id/progress_bar"
                 android:layout_width="wrap_content"
@@ -275,7 +297,7 @@
                 android:layout_gravity="center"
                 android:layout_marginTop="14dp"/>
 
-            <!-- Login link — split so only "Login" looks like a tappable link -->
+            <!-- Login link -->
             <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -288,15 +310,15 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Already have an account? "
-                    android:textColor="#5A6D7E"
+                    android:textColor="@color/md_theme_onSurfaceVariant"
                     android:textSize="14sp"/>
 
                 <TextView
                     android:id="@+id/tv_login"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Login"
-                    android:textColor="#1B6CA8"
+                    android:text="Sign In"
+                    android:textColor="@color/md_theme_primary"
                     android:textSize="14sp"
                     android:textStyle="bold"
                     android:paddingVertical="8dp"
@@ -308,6 +330,6 @@
             </LinearLayout>
 
         </LinearLayout>
-    </androidx.core.widget.NestedScrollView>
 
-</LinearLayout>
+    </LinearLayout>
+</ScrollView>

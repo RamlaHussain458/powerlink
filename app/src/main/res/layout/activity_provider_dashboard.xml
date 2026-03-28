@@ -17,16 +17,32 @@
             android:layout_height="wrap_content"
             android:fitsSystemWindows="true"
             android:backgroundTint="@color/md_theme_primary"
-            >
+            app:liftOnScroll="true">
 
             <androidx.appcompat.widget.Toolbar
                 android:id="@+id/toolbar"
                 android:layout_width="match_parent"
                 android:layout_height="?attr/actionBarSize"
-                app:title="Provider Dashboard"
+                android:theme="@style/ThemeOverlay.MaterialComponents.Dark.ActionBar"
+                app:title=""
                 app:titleTextColor="@color/md_theme_onPrimary"
                 app:navigationIcon="@drawable/ic_menu"
-                app:navigationIconTint="@color/md_theme_onPrimary"/>
+                app:navigationIconTint="@color/md_theme_onPrimary">
+
+                <!-- Bell icon for provider notifications -->
+                <ImageButton
+                    android:id="@+id/btn_notifications"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_gravity="end"
+                    android:layout_marginEnd="8dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:padding="8dp"
+                    android:src="@drawable/ic_notifications"
+                    app:tint="@color/md_theme_onPrimary"
+                    android:contentDescription="Notifications"/>
+
+            </androidx.appcompat.widget.Toolbar>
         </com.google.android.material.appbar.AppBarLayout>
 
         <!-- Main content area -->
@@ -145,11 +161,16 @@
                             </LinearLayout>
                         </com.google.android.material.card.MaterialCardView>
 
+                        <!-- FIX 4: Active Bookings card is now tappable — opens bookings list -->
                         <com.google.android.material.card.MaterialCardView
+                            android:id="@+id/card_active_bookings"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:layout_marginStart="8dp"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:foreground="?attr/selectableItemBackground"
                             app:cardBackgroundColor="@color/md_theme_surfaceContainerHigh"
                             app:cardCornerRadius="12dp"
                             app:cardElevation="0dp">
@@ -199,45 +220,39 @@
             </ScrollView>
 
             <!-- Equipment RecyclerView (shown in Equipment tab) -->
-            <LinearLayout
+            <androidx.coordinatorlayout.widget.CoordinatorLayout
                 android:id="@+id/layout_equipment"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:orientation="vertical"
+                android:clipChildren="false"
+                android:clipToPadding="false"
                 android:visibility="gone">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical"
-                    android:padding="16dp">
-
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="My Equipment"
-                        android:textSize="20sp"
-                        android:textStyle="bold"
-                        android:textColor="@color/md_theme_onBackground"/>
-
-                    <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
-                        android:id="@+id/fab_add_equipment"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Add"
-                        app:icon="@drawable/ic_add"/>
-                </LinearLayout>
 
                 <androidx.recyclerview.widget.RecyclerView
                     android:id="@+id/rv_equipment"
                     android:layout_width="match_parent"
-                    android:layout_height="0dp"
-                    android:layout_weight="1"
+                    android:layout_height="match_parent"
                     android:padding="4dp"
+                    android:paddingBottom="88dp"
                     android:clipToPadding="false"/>
-            </LinearLayout>
+
+                <!--
+                    FAB as direct CoordinatorLayout child = circular shadow only.
+                    useCompatPadding="false" eliminates the rectangular shadow box in light mode.
+                -->
+                <com.google.android.material.floatingactionbutton.FloatingActionButton
+                    android:id="@+id/fab_add_equipment"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="bottom|end"
+                    android:layout_margin="20dp"
+                    android:contentDescription="Add equipment"
+                    android:src="@drawable/ic_add"
+                    app:useCompatPadding="false"
+                    app:tint="@color/md_theme_onPrimary"
+                    app:backgroundTint="@color/md_theme_primary"/>
+
+            </androidx.coordinatorlayout.widget.CoordinatorLayout>
 
             <!-- Fragment container (bookings, profile) -->
             <FrameLayout

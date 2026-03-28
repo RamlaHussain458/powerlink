@@ -2,8 +2,10 @@ package lk.ramla.powerlink.ui.sos;
 
 import android.Manifest;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.net.Uri;
+import android.os.BatteryManager;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
@@ -86,9 +88,15 @@ public class SosActivity extends AppCompatActivity {
     // ── Battery UI ────────────────────────────────────────────────────────
 
     private void bindBatteryUI() {
-        // Live values
+        // Use the sticky battery-changed intent — this is always accurate regardless
+        // of whether the receiver has fired recently. BatteryManager.isCharging()
+        // can return stale data in some OEM ROMs; the sticky intent never lies.
+        Intent batteryStatus = registerReceiver(null,
+                new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+
+        // Live battery percentage
         int live = sosManager.readBatteryLevel();
-        if (live >= 0) batteryPct = live; // prefer live reading over intent extra
+        if (live >= 0) batteryPct = live;
 
         if (batteryPct >= 0) {
             tvBatteryValue.setText("Battery: " + batteryPct + "%");
@@ -103,7 +111,13 @@ public class SosActivity extends AppCompatActivity {
             tvBatteryWarning.setVisibility(View.GONE);
         }
 
-        boolean charging = sosManager.isCharging();
+        // Derive charging state from the sticky intent (fixes "Not charging" bug)
+        boolean charging = false;
+        if (batteryStatus != null) {
+            int status = batteryStatus.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
+            charging = (status == BatteryManager.BATTERY_STATUS_CHARGING
+                    || status == BatteryManager.BATTERY_STATUS_FULL);
+        }
         tvChargingState.setText(charging ? "🔋 Charging" : "🔋 Not charging");
     }
 

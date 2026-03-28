@@ -18,7 +18,7 @@
         android:orientation="vertical"
         android:padding="16dp">
 
-        <!-- Row 1: equipment name + status chip -->
+        <!-- Row 1: Equipment name + status chip -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -39,14 +39,28 @@
                     android:textStyle="bold"
                     android:textColor="@color/md_theme_onSurface"/>
 
-                <!-- Shows the user's email so provider knows who booked -->
-                <TextView
-                    android:id="@+id/tv_user_email"
+                <LinearLayout
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:textSize="13sp"
-                    android:textColor="@color/md_theme_primary"
-                    android:layout_marginTop="3dp"/>
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:layout_marginTop="3dp">
+
+                    <ImageView
+                        android:layout_width="13dp"
+                        android:layout_height="13dp"
+                        android:src="@drawable/ic_person"
+                        app:tint="@color/md_theme_primary"
+                        android:layout_marginEnd="4dp"
+                        android:contentDescription="renter"/>
+
+                    <TextView
+                        android:id="@+id/tv_user_email"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textSize="12sp"
+                        android:textColor="@color/md_theme_primary"/>
+                </LinearLayout>
             </LinearLayout>
 
             <com.google.android.material.chip.Chip
@@ -64,7 +78,44 @@
             android:background="@color/md_theme_outlineVariant"
             android:layout_marginVertical="12dp"/>
 
-        <!-- Row 2: date + price -->
+        <!-- Row 2: Date range + days badge -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginBottom="10dp">
+
+            <ImageView
+                android:layout_width="15dp"
+                android:layout_height="15dp"
+                android:src="@drawable/ic_calendar"
+                app:tint="@color/md_theme_onSurfaceVariant"
+                android:layout_marginEnd="6dp"
+                android:contentDescription="dates"/>
+
+            <TextView
+                android:id="@+id/tv_booking_date"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:textSize="13sp"
+                android:textColor="@color/md_theme_onSurface"/>
+
+            <TextView
+                android:id="@+id/tv_days_badge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_price_chip"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="3dp"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:textColor="@color/md_theme_onPrimaryContainer"
+                android:text="1 day"/>
+        </LinearLayout>
+
+        <!-- Row 3: Rate/day + Total earned -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -79,13 +130,13 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="DATE"
+                    android:text="RATE/DAY"
                     android:textSize="10sp"
                     android:textColor="@color/md_theme_onSurfaceVariant"
                     android:letterSpacing="0.1"/>
 
                 <TextView
-                    android:id="@+id/tv_booking_date"
+                    android:id="@+id/tv_price"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:textSize="14sp"
@@ -102,23 +153,23 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="PRICE/DAY"
+                    android:text="TOTAL EARNED"
                     android:textSize="10sp"
                     android:textColor="@color/md_theme_onSurfaceVariant"
                     android:letterSpacing="0.1"/>
 
                 <TextView
-                    android:id="@+id/tv_price"
+                    android:id="@+id/tv_total_amount"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:textSize="14sp"
+                    android:textSize="16sp"
                     android:textStyle="bold"
                     android:textColor="@color/md_theme_primary"
                     android:layout_marginTop="2dp"/>
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Row 3: "Mark Delivered" button — only visible when status = confirmed -->
+        <!-- Row 4: Mark Delivered (confirmed only) -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_mark_delivered"
             android:layout_width="match_parent"

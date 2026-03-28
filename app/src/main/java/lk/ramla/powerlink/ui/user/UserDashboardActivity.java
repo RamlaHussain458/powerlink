@@ -304,7 +304,13 @@ public class UserDashboardActivity extends AppCompatActivity
 
     // ── Setup ─────────────────────────────────────────────────────────────
 
-    private void setupToolbar() { setSupportActionBar(binding.toolbar); }
+    private void setupToolbar() {
+        setSupportActionBar(binding.toolbar);
+        // Default title for home tab
+        if (getSupportActionBar() != null) {
+            getSupportActionBar().setTitle("Home");
+        }
+    }
 
     private void setupDrawer() {
         ActionBarDrawerToggle toggle = new ActionBarDrawerToggle(
@@ -401,6 +407,7 @@ public class UserDashboardActivity extends AppCompatActivity
     // ── Navigation ────────────────────────────────────────────────────────
 
     private void showHomeContent() {
+        if (getSupportActionBar() != null) getSupportActionBar().setTitle("Home");
         binding.cardWelcome.setVisibility(View.VISIBLE);
         binding.tvProvidersLabel.setVisibility(View.VISIBLE);
         binding.rvProviders.setVisibility(View.VISIBLE);
@@ -408,12 +415,14 @@ public class UserDashboardActivity extends AppCompatActivity
     }
 
     private void showBookings() {
+        if (getSupportActionBar() != null) getSupportActionBar().setTitle("My Bookings");
         hideHomeViews();
         if (bookingsFragment == null) bookingsFragment = new UserBookingsFragment();
         showFragment(bookingsFragment, "bookings");
     }
 
     private void showProfile() {
+        if (getSupportActionBar() != null) getSupportActionBar().setTitle("Profile");
         hideHomeViews();
         if (profileFragment == null) profileFragment = new UserProfileFragment();
         showFragment(profileFragment, "profile");

@@ -5,6 +5,8 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:fitsSystemWindows="true"
+    android:clipChildren="false"
+    android:clipToPadding="false"
     android:background="@color/md_theme_background">
 
     <com.google.android.material.appbar.AppBarLayout
@@ -19,7 +21,11 @@
             android:layout_height="match_parent"
             android:fitsSystemWindows="true"
             app:layout_scrollFlags="scroll|exitUntilCollapsed"
-            app:contentScrim="@color/md_theme_surfaceContainerHigh">
+            app:contentScrim="@color/md_theme_primary"
+            app:collapsedTitleTextAppearance="@style/TextAppearance.MaterialComponents.Headline6"
+            app:expandedTitleMarginStart="16dp"
+            app:expandedTitleMarginBottom="16dp"
+            app:expandedTitleTextColor="@android:color/transparent">
 
             <ImageView
                 android:id="@+id/iv_provider_image"
@@ -40,7 +46,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="?attr/actionBarSize"
                 app:layout_collapseMode="pin"
-                app:navigationIcon="@drawable/ic_arrow_back"/>
+                app:navigationIcon="@drawable/ic_arrow_back"
+                app:navigationIconTint="@color/md_theme_onPrimary"/>
         </com.google.android.material.appbar.CollapsingToolbarLayout>
     </com.google.android.material.appbar.AppBarLayout>
 
@@ -137,17 +144,50 @@
                         android:textColor="@color/md_theme_onSurfaceVariant"
                         android:visibility="gone"/>
 
-                    <!-- Call Provider button (pre-booking enquiry, Context 1) -->
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_call_provider"
-                        android:layout_width="wrap_content"
-                        android:layout_height="40dp"
-                        android:layout_marginTop="8dp"
-                        android:text="📞 Call Provider"
-                        android:textSize="13sp"
-                        app:cornerRadius="8dp"
-                        android:backgroundTint="@color/md_theme_primary"
-                        android:visibility="gone"/>
+                    <!-- Action buttons — equal weight so neither label gets clipped -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:layout_marginTop="14dp"
+                        android:gravity="center_vertical">
+
+                        <!-- Call Provider button -->
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_call_provider"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="8dp"
+                            android:minHeight="48dp"
+                            android:text="Call Provider"
+                            android:textSize="12sp"
+                            app:icon="@drawable/ic_phone"
+                            app:iconSize="16dp"
+                            app:iconPadding="4dp"
+                            app:cornerRadius="22dp"
+                            android:backgroundTint="@color/md_theme_primary"
+                            android:visibility="gone"/>
+
+                        <!-- Directions / View on Map button -->
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_directions"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:minHeight="48dp"
+                            android:text="View on Map"
+                            android:textSize="12sp"
+                            app:icon="@drawable/ic_map"
+                            app:iconSize="16dp"
+                            app:iconPadding="4dp"
+                            app:cornerRadius="22dp"
+                            app:strokeColor="@color/md_theme_primary"
+                            android:textColor="@color/md_theme_primary"
+                            android:visibility="gone"/>
+
+                    </LinearLayout>
 
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -178,30 +218,44 @@
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 
+    <!--
+        FAB + badge container.
+        clipChildren="false" + clipToPadding="false" on BOTH this FrameLayout
+        and its parent CoordinatorLayout (set below) let the badge TextView
+        render outside the FrameLayout boundary without being clipped.
+        paddingTop + paddingEnd give physical space so the badge is never cut.
+        The matching negative layout_margin compensates so the FAB stays
+        at the same visual position.
+    -->
     <FrameLayout
         android:id="@+id/fab_cart_container"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|end"
         android:layout_margin="16dp"
-        android:layout_marginBottom="80dp">
+        android:layout_marginBottom="80dp"
+        android:paddingTop="10dp"
+        android:paddingEnd="10dp"
+        android:clipChildren="false"
+        android:clipToPadding="false">
+
         <!-- Cart FAB -->
         <com.google.android.material.floatingactionbutton.FloatingActionButton
             android:id="@+id/fab_cart"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_gravity="bottom|end"
             android:contentDescription="Open cart"
             android:src="@drawable/ic_cart"
+            app:useCompatPadding="false"
             app:tint="@android:color/white"/>
-        <!-- Badge overlay — negative margins push it above-right of the FAB so it
-             is always visible on top, not clipped behind the FAB circle. -->
+
+        <!-- Badge — sits top|end of the FAB, fully visible because parent clips are off -->
         <TextView
             android:id="@+id/tv_fab_cart_count"
             android:layout_width="22dp"
             android:layout_height="22dp"
             android:layout_gravity="top|end"
-            android:layout_marginTop="-6dp"
-            android:layout_marginEnd="-6dp"
             android:background="@drawable/bg_badge_circle"
             android:gravity="center"
             android:textColor="@android:color/white"

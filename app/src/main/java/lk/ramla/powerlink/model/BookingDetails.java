@@ -17,14 +17,18 @@ public class BookingDetails {
     private String providerName;
     private String userEmail;
     private double pricePerDay;
-    private String bookingDate;
+    private String bookingDate;   // start date (YYYY-MM-DD)
+    private String endDate;       // inclusive end date (YYYY-MM-DD), equals bookingDate for 1 day
+    private int    numberOfDays;  // 1..N
     private String status; // pending, confirmed, cancelled, completed
     private Timestamp createdAt;
 
     // ---- Payment fields ----
     private String paymentStatus;   // PAID | PENDING | FAILED
     private String paymentOrderId;  // PayHere order ID
-    private double totalAmount;
+    private double subtotal;        // pricePerDay * numberOfDays
+    private double deliveryCharge;  // 0 when subtotal >= threshold, otherwise flat fee
+    private double totalAmount;     // subtotal + deliveryCharge
 
     // ---- Address ----
     private Address shippingAddress;
@@ -100,6 +104,12 @@ public class BookingDetails {
     public String getBookingDate()          { return bookingDate; }
     public void setBookingDate(String v)    { this.bookingDate = v; }
 
+    public String getEndDate()              { return endDate; }
+    public void setEndDate(String v)        { this.endDate = v; }
+
+    public int getNumberOfDays()            { return numberOfDays; }
+    public void setNumberOfDays(int v)      { this.numberOfDays = v; }
+
     public String getStatus()               { return status; }
     public void setStatus(String v)         { this.status = v; }
 
@@ -111,6 +121,12 @@ public class BookingDetails {
 
     public String getPaymentOrderId()       { return paymentOrderId; }
     public void setPaymentOrderId(String v) { this.paymentOrderId = v; }
+
+    public double getSubtotal()             { return subtotal; }
+    public void setSubtotal(double v)       { this.subtotal = v; }
+
+    public double getDeliveryCharge()       { return deliveryCharge; }
+    public void setDeliveryCharge(double v) { this.deliveryCharge = v; }
 
     public double getTotalAmount()          { return totalAmount; }
     public void setTotalAmount(double v)    { this.totalAmount = v; }

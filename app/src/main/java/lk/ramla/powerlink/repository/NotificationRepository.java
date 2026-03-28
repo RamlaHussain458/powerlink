@@ -5,6 +5,7 @@ import android.util.Log;
 import com.google.firebase.Timestamp;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.Query;
 
@@ -115,7 +116,7 @@ public class NotificationRepository {
                 .whereEqualTo("read", false)
                 .get()
                 .addOnSuccessListener(snapshot -> {
-                    for (var doc : snapshot.getDocuments()) {
+                    for (DocumentSnapshot doc : snapshot.getDocuments()) {
                         doc.getReference().update("read", true)
                                 .addOnFailureListener(e -> Log.w(TAG, "markRead failed", e));
                     }

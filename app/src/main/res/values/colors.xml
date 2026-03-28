@@ -15,9 +15,9 @@
     <color name="md_theme_onError">#FFFFFF</color>
     <color name="md_theme_errorContainer">#FFDAD6</color>
     <color name="md_theme_onErrorContainer">#93000A</color>
-    <color name="md_theme_background">#F6FAFE</color>
+    <color name="md_theme_background">#F2F7FB</color>
     <color name="md_theme_onBackground">#181C20</color>
-    <color name="md_theme_surface">#F6FAFE</color>
+    <color name="md_theme_surface">#F2F7FB</color>
     <color name="md_theme_onSurface">#181C20</color>
     <color name="md_theme_surfaceVariant">#DDE3EA</color>
     <color name="md_theme_onSurfaceVariant">#41484D</color>
@@ -40,12 +40,12 @@
     <color name="md_theme_tertiaryFixedDim">#CCC0E9</color>
     <color name="md_theme_onTertiaryFixedVariant">#4A4263</color>
     <color name="md_theme_surfaceDim">#D7DADF</color>
-    <color name="md_theme_surfaceBright">#F6FAFE</color>
+    <color name="md_theme_surfaceBright">#F8FBFF</color>
     <color name="md_theme_surfaceContainerLowest">#FFFFFF</color>
-    <color name="md_theme_surfaceContainerLow">#F1F4F9</color>
-    <color name="md_theme_surfaceContainer">#EBEEF3</color>
-    <color name="md_theme_surfaceContainerHigh">#E5E8ED</color>
-    <color name="md_theme_surfaceContainerHighest">#DFE3E7</color>
+    <color name="md_theme_surfaceContainerLow">#EDF3F9</color>
+    <color name="md_theme_surfaceContainer">#E7EFF6</color>
+    <color name="md_theme_surfaceContainerHigh">#E0EAF3</color>
+    <color name="md_theme_surfaceContainerHighest">#D9E4EE</color>
     <color name="md_theme_primary_mediumContrast">#003A54</color>
     <color name="md_theme_onPrimary_mediumContrast">#FFFFFF</color>
     <color name="md_theme_primaryContainer_mediumContrast">#347397</color>
@@ -148,4 +148,5 @@
     <color name="status_approved">#2E7D32</color>
     <color name="status_pending">#F57F17</color>
     <color name="status_suspended">#C62828</color>
+    <color name="status_delivered">#0277BD</color>
 </resources>
