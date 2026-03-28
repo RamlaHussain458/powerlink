@@ -16,14 +16,18 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:fitsSystemWindows="true"
+            android:backgroundTint="@color/md_theme_primary"
             app:liftOnScroll="true">
 
             <androidx.appcompat.widget.Toolbar
                 android:id="@+id/toolbar"
                 android:layout_width="match_parent"
                 android:layout_height="?attr/actionBarSize"
+                android:theme="@style/ThemeOverlay.MaterialComponents.Dark.ActionBar"
                 app:title=""
-                app:navigationIcon="@drawable/ic_menu">
+                app:titleTextColor="@color/md_theme_onPrimary"
+                app:navigationIcon="@drawable/ic_menu"
+                app:navigationIconTint="@color/md_theme_onPrimary">
 
                 <!-- Bell icon for provider notifications -->
                 <ImageButton
@@ -35,6 +39,7 @@
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:padding="8dp"
                     android:src="@drawable/ic_notifications"
+                    app:tint="@color/md_theme_onPrimary"
                     android:contentDescription="Notifications"/>
 
             </androidx.appcompat.widget.Toolbar>

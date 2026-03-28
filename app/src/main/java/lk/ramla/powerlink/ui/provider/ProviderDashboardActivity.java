@@ -132,7 +132,12 @@ public class ProviderDashboardActivity extends AppCompatActivity
         }
     }
 
-    private void setupToolbar() { setSupportActionBar(binding.toolbar); }
+    private void setupToolbar() {
+        setSupportActionBar(binding.toolbar);
+        if (getSupportActionBar() != null) {
+            getSupportActionBar().setTitle("Dashboard");
+        }
+    }
 
     private void setupDrawer() {
         ActionBarDrawerToggle toggle = new ActionBarDrawerToggle(
@@ -220,12 +225,14 @@ public class ProviderDashboardActivity extends AppCompatActivity
     }
 
     private void showHome() {
+        if (getSupportActionBar() != null) getSupportActionBar().setTitle("Dashboard");
         binding.layoutDashboard.setVisibility(View.VISIBLE);
         binding.layoutEquipment.setVisibility(View.GONE);
         binding.fragmentContainer.setVisibility(View.GONE);
     }
 
     private void showEquipment() {
+        if (getSupportActionBar() != null) getSupportActionBar().setTitle("My Equipment");
         binding.layoutDashboard.setVisibility(View.GONE);
         binding.layoutEquipment.setVisibility(View.VISIBLE);
         binding.fragmentContainer.setVisibility(View.GONE);
@@ -235,6 +242,7 @@ public class ProviderDashboardActivity extends AppCompatActivity
     }
 
     private void showBookings() {
+        if (getSupportActionBar() != null) getSupportActionBar().setTitle("Booking Requests");
         binding.layoutDashboard.setVisibility(View.GONE);
         binding.layoutEquipment.setVisibility(View.GONE);
         binding.fragmentContainer.setVisibility(View.VISIBLE);
@@ -242,6 +250,7 @@ public class ProviderDashboardActivity extends AppCompatActivity
     }
 
     private void showProfile() {
+        if (getSupportActionBar() != null) getSupportActionBar().setTitle("Profile");
         binding.layoutDashboard.setVisibility(View.GONE);
         binding.layoutEquipment.setVisibility(View.GONE);
         binding.fragmentContainer.setVisibility(View.VISIBLE);

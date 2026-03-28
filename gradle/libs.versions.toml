@@ -1,5 +1,6 @@
 [versions]
 agp = "8.13.2"
+androidMapsUtils = "3.8.2"
 cardview = "1.0.0"
 circleimageview = "3.1.0"
 drawerlayout = "1.2.0"
@@ -27,6 +28,7 @@ recyclerview = "1.4.0"
 secretsGradlePlugin = "2.0.1"
 
 [libraries]
+android-maps-utils = { module = "com.google.maps.android:android-maps-utils", version.ref = "androidMapsUtils" }
 androidx-cardview = { module = "androidx.cardview:cardview", version.ref = "cardview" }
 androidx-drawerlayout = { module = "androidx.drawerlayout:drawerlayout", version.ref = "drawerlayout" }
 androidx-fragment = { module = "androidx.fragment:fragment", version.ref = "fragment" }

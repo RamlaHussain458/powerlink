@@ -84,8 +84,7 @@ public class PowerLinkMessagingService extends FirebaseMessagingService {
                     if (userDoc.exists()) {
                         if ("user".equals(targetRole)) {
                             // User role — show notification and save to users/{uid}/notifications
-                            showNotification(fTitle, fBody);
-                            notifRepo.saveNotification("fcm", fTitle, fBody);
+                            showAndSaveNotification(fTitle, fBody);
                         } else {
                             Log.d(TAG, "Notification for provider dropped (current role: user)");
                         }
@@ -94,12 +93,10 @@ public class PowerLinkMessagingService extends FirebaseMessagingService {
                                 .addOnSuccessListener(providerDoc -> {
                                     if (providerDoc.exists()) {
                                         if ("provider".equals(targetRole)) {
-                                            // Provider role — show the system notification only.
-                                            // The booking notification was already written to
-                                            // providers/{uid}/notifications by BookingCheckoutActivity
-                                            // or CartActivity immediately after the Firestore write.
-                                            // Writing again here would produce a duplicate bell entry.
+                                            // Provider role — show the system notification and
+                                            // persist to providers/{uid}/notifications for the bell.
                                             showNotification(fTitle, fBody);
+                                            saveProviderNotification(uid, fTitle, fBody);
                                         } else {
                                             Log.d(TAG, "Notification for user dropped (current role: provider)");
                                         }

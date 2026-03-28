@@ -21,7 +21,11 @@
             android:layout_height="match_parent"
             android:fitsSystemWindows="true"
             app:layout_scrollFlags="scroll|exitUntilCollapsed"
-            app:contentScrim="@color/md_theme_surfaceContainerHigh">
+            app:contentScrim="@color/md_theme_primary"
+            app:collapsedTitleTextAppearance="@style/TextAppearance.MaterialComponents.Headline6"
+            app:expandedTitleMarginStart="16dp"
+            app:expandedTitleMarginBottom="16dp"
+            app:expandedTitleTextColor="@android:color/transparent">
 
             <ImageView
                 android:id="@+id/iv_provider_image"
@@ -42,7 +46,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="?attr/actionBarSize"
                 app:layout_collapseMode="pin"
-                app:navigationIcon="@drawable/ic_arrow_back"/>
+                app:navigationIcon="@drawable/ic_arrow_back"
+                app:navigationIconTint="@color/md_theme_onPrimary"/>
         </com.google.android.material.appbar.CollapsingToolbarLayout>
     </com.google.android.material.appbar.AppBarLayout>
 
@@ -139,17 +144,50 @@
                         android:textColor="@color/md_theme_onSurfaceVariant"
                         android:visibility="gone"/>
 
-                    <!-- Call Provider button (pre-booking enquiry, Context 1) -->
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_call_provider"
-                        android:layout_width="wrap_content"
-                        android:layout_height="40dp"
-                        android:layout_marginTop="8dp"
-                        android:text="📞 Call Provider"
-                        android:textSize="13sp"
-                        app:cornerRadius="8dp"
-                        android:backgroundTint="@color/md_theme_primary"
-                        android:visibility="gone"/>
+                    <!-- Action buttons — equal weight so neither label gets clipped -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:layout_marginTop="14dp"
+                        android:gravity="center_vertical">
+
+                        <!-- Call Provider button -->
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_call_provider"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="8dp"
+                            android:minHeight="48dp"
+                            android:text="Call Provider"
+                            android:textSize="12sp"
+                            app:icon="@drawable/ic_phone"
+                            app:iconSize="16dp"
+                            app:iconPadding="4dp"
+                            app:cornerRadius="22dp"
+                            android:backgroundTint="@color/md_theme_primary"
+                            android:visibility="gone"/>
+
+                        <!-- Directions / View on Map button -->
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_directions"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:minHeight="48dp"
+                            android:text="View on Map"
+                            android:textSize="12sp"
+                            app:icon="@drawable/ic_map"
+                            app:iconSize="16dp"
+                            app:iconPadding="4dp"
+                            app:cornerRadius="22dp"
+                            app:strokeColor="@color/md_theme_primary"
+                            android:textColor="@color/md_theme_primary"
+                            android:visibility="gone"/>
+
+                    </LinearLayout>
 
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>

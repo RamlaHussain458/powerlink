@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    item_notification_header.xml
+    Section divider used by NotificationAdapter to show time group labels
+    like "Today", "Yesterday", "This Week", "Earlier".
+-->
+<TextView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/tv_notif_header_label"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingHorizontal="16dp"
+    android:paddingTop="20dp"
+    android:paddingBottom="6dp"
+    android:textSize="12sp"
+    android:textStyle="bold"
+    android:textAllCaps="true"
+    android:letterSpacing="0.08"
+    android:textColor="@color/md_theme_primary"/>
