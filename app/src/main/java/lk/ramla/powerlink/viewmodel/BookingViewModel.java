@@ -12,18 +12,6 @@ import lk.ramla.powerlink.utils.Resource;
 
 import java.util.List;
 
-/**
- * UPDATED BookingViewModel.
- *
- * loadUserBookings / loadProviderBookings now call the REAL-TIME listener variants
- * in BookingRepository. This means:
- *
- *   → When a user taps "Book Now" and pays → the booking appears in UserBookingsFragment
- *     instantly (no logout/login required).
- *   → Provider's Bookings tab also updates in real-time.
- *
- * Listeners are released in onCleared() to avoid memory leaks.
- */
 public class BookingViewModel extends AndroidViewModel {
 
     private final BookingRepository repository;
@@ -35,32 +23,22 @@ public class BookingViewModel extends AndroidViewModel {
 
     public BookingViewModel(@NonNull Application application) {
         super(application);
-        repository = BookingRepository.getInstance();
+        // Pass context so BookingRepository can initialise SQLite
+        repository = BookingRepository.getInstance(application);
     }
 
     public void createBooking(Booking booking) {
         repository.createBooking(booking, bookingResult);
     }
 
-    /**
-     * Start real-time listening for a user's bookings.
-     * The UI will be updated automatically whenever Firestore changes.
-     */
     public void loadUserBookings(String userId) {
         repository.listenUserBookings(userId, userBookings);
     }
 
-    /**
-     * Start real-time listening for a provider's bookings.
-     */
     public void loadProviderBookings(String providerId) {
         repository.listenProviderBookings(providerId, providerBookings);
     }
 
-    /**
-     * Update the status of a booking (e.g. delivered, confirmed, cancelled).
-     * Observe {@link #statusUpdateResult} for success/error feedback.
-     */
     public void updateBookingStatus(String bookingId, String newStatus) {
         repository.updateBookingStatus(bookingId, newStatus, statusUpdateResult);
     }
@@ -68,7 +46,6 @@ public class BookingViewModel extends AndroidViewModel {
     @Override
     protected void onCleared() {
         super.onCleared();
-        // Remove Firestore listeners to avoid callbacks after ViewModel is destroyed
         repository.removeUserBookingsListener();
         repository.removeProviderBookingsListener();
     }

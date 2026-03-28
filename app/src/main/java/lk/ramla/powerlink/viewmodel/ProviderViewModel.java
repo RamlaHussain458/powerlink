@@ -31,7 +31,7 @@ public class ProviderViewModel extends AndroidViewModel {
     public ProviderViewModel(@NonNull Application application) {
         super(application);
         providerRepository  = ProviderRepository.getInstance(application);
-        bookingRepository   = BookingRepository.getInstance();
+        bookingRepository   = BookingRepository.getInstance(application);
         equipmentRepository = EquipmentRepository.getInstance();
     }
 

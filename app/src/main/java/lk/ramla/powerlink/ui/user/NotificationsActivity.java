@@ -1,10 +1,13 @@
 package lk.ramla.powerlink.ui.user;
 
 import android.os.Bundle;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.view.View;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -24,48 +27,43 @@ import lk.ramla.powerlink.model.AppNotification;
 import lk.ramla.powerlink.repository.NotificationRepository;
 
 /**
- * NotificationsActivity — opened when the user taps the bell icon.
+ * NotificationsActivity — Instagram-style grouped notifications with Clear All.
  *
- * BUG FIXES:
- *   1. Added ProgressBar shown while waiting for first Firestore snapshot.
- *      Previously the screen appeared blank/white before data arrived because
- *      the RecyclerView was empty and tvEmpty was VISIBLE by default in XML.
- *      Fix: hide tvEmpty initially; show/hide ProgressBar around first load.
+ * Notifications are grouped by time bucket (Today / Yesterday / This Week / Earlier)
+ * via NotificationAdapter.submitGrouped().
  *
- *   2. markAllRead() moved from onCreate() to after the first snapshot is
- *      delivered so we only mark notifications as read once they are actually
- *      rendered on screen — not pre-emptively before data arrives.
+ * The Toolbar overflow menu has a single "Clear All" item that deletes all
+ * notifications from Firestore after a confirmation dialog.
  */
 public class NotificationsActivity extends AppCompatActivity {
 
-    private RecyclerView         rvNotifications;
-    private TextView             tvEmpty;
-    private ProgressBar          progressBar;
-    private NotificationAdapter  adapter;
+    private RecyclerView        rvNotifications;
+    private View                layoutEmpty;
+    private ProgressBar         progressBar;
+    private NotificationAdapter adapter;
     private NotificationRepository repo;
-    private ListenerRegistration listenerReg;
-    private String               uid;
+    private ListenerRegistration   listenerReg;
+    private String                 uid;
 
-    /** Tracks whether we have received at least one snapshot (first load guard). */
+    /** Guards against showing Clear All before data arrives. */
     private boolean firstLoadDone = false;
+    /** Current list — kept so we can check isEmpty() for menu visibility. */
+    private List<AppNotification> currentList = new ArrayList<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_notifications);
 
-        // FIX 5: The layout now owns the Toolbar (inside AppBarLayout) so content
-        // starts below the status bar. Wire it in here so setTitle / back arrow work.
         Toolbar toolbar = findViewById(R.id.toolbar);
         if (toolbar != null) setSupportActionBar(toolbar);
-
         if (getSupportActionBar() != null) {
             getSupportActionBar().setTitle("Notifications");
             getSupportActionBar().setDisplayHomeAsUpEnabled(true);
         }
 
         rvNotifications = findViewById(R.id.rvNotifications);
-        tvEmpty         = findViewById(R.id.tvNotificationsEmpty);
+        layoutEmpty     = findViewById(R.id.layout_empty_notifications);
         progressBar     = findViewById(R.id.progressBarNotifications);
 
         repo    = new NotificationRepository();
@@ -74,9 +72,8 @@ public class NotificationsActivity extends AppCompatActivity {
         rvNotifications.setLayoutManager(new LinearLayoutManager(this));
         rvNotifications.setAdapter(adapter);
 
-        // FIX 1: Hide the empty-state label while data is loading so we don't
-        // show a blank / "No new notifications" screen before Firestore responds.
-        tvEmpty.setVisibility(View.GONE);
+        // Hide empty state while loading
+        if (layoutEmpty != null) layoutEmpty.setVisibility(View.GONE);
         if (progressBar != null) progressBar.setVisibility(View.VISIBLE);
 
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
@@ -84,17 +81,68 @@ public class NotificationsActivity extends AppCompatActivity {
         uid = user.getUid();
 
         startListening();
-        // NOTE: markAllRead() is now called inside startListening() after the
-        // first snapshot arrives (see FIX 2 below).
     }
+
+    // ── Options menu — "Clear All" ─────────────────────────────────────────
+
+    @Override
+    public boolean onCreateOptionsMenu(Menu menu) {
+        // Only show Clear All when there are notifications
+        if (firstLoadDone && !currentList.isEmpty()) {
+            menu.add(Menu.NONE, R.id.menu_clear_all, Menu.NONE, "Clear All")
+                .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
+        }
+        return true;
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(MenuItem item) {
+        if (item.getItemId() == R.id.menu_clear_all) {
+            confirmClearAll();
+            return true;
+        }
+        return super.onOptionsItemSelected(item);
+    }
+
+    private void confirmClearAll() {
+        new AlertDialog.Builder(this)
+                .setTitle("Clear All Notifications")
+                .setMessage("Remove all " + currentList.size() + " notification"
+                        + (currentList.size() == 1 ? "" : "s") + "? This can't be undone.")
+                .setPositiveButton("Clear All", (d, w) -> deleteAllNotifications())
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void deleteAllNotifications() {
+        if (listenerReg != null) listenerReg.remove(); // stop updates during delete
+
+        com.google.firebase.firestore.FirebaseFirestore.getInstance()
+                .collection("users").document(uid)
+                .collection("notifications")
+                .get()
+                .addOnSuccessListener(snapshot -> {
+                    com.google.firebase.firestore.WriteBatch batch =
+                            com.google.firebase.firestore.FirebaseFirestore.getInstance().batch();
+                    for (DocumentSnapshot doc : snapshot.getDocuments()) {
+                        batch.delete(doc.getReference());
+                    }
+                    batch.commit().addOnCompleteListener(task -> {
+                        // Resume listening — snapshot will be empty, showing empty state
+                        startListening();
+                    });
+                });
+    }
+
+    // ── Real-time listener ────────────────────────────────────────────────
 
     private void startListening() {
         listenerReg = repo.getNotificationsQuery(uid)
                 .addSnapshotListener((snapshot, error) -> {
+                    if (progressBar != null) progressBar.setVisibility(View.GONE);
+
                     if (error != null || snapshot == null) {
-                        // Hide loader even on error so we don't spin forever
-                        if (progressBar != null) progressBar.setVisibility(View.GONE);
-                        tvEmpty.setVisibility(View.VISIBLE);
+                        showEmpty(true);
                         return;
                     }
 
@@ -104,19 +152,26 @@ public class NotificationsActivity extends AppCompatActivity {
                         if (n != null) list.add(n);
                     }
 
-                    adapter.submitList(list);
+                    currentList = list;
+                    adapter.submitGrouped(list);
 
-                    // FIX 1 cont.: Hide loader, then show real empty state if needed
-                    if (progressBar != null) progressBar.setVisibility(View.GONE);
-                    tvEmpty.setVisibility(list.isEmpty() ? View.VISIBLE : View.GONE);
+                    showEmpty(list.isEmpty());
 
-                    // FIX 2: Mark all read AFTER first data batch is rendered,
-                    // not before (previously called in onCreate() before data arrived).
                     if (!firstLoadDone) {
                         firstLoadDone = true;
                         repo.markAllRead(uid);
+                        invalidateOptionsMenu(); // show/hide Clear All
+                    } else {
+                        invalidateOptionsMenu();
                     }
                 });
+    }
+
+    private void showEmpty(boolean empty) {
+        if (rvNotifications != null)
+            rvNotifications.setVisibility(empty ? View.GONE : View.VISIBLE);
+        if (layoutEmpty != null)
+            layoutEmpty.setVisibility(empty ? View.VISIBLE : View.GONE);
     }
 
     @Override
