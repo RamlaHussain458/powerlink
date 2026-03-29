@@ -62,7 +62,6 @@
             android:orientation="vertical"
             android:padding="16dp">
 
-            <!-- Provider Info Card -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -134,7 +133,6 @@
                             android:layout_marginStart="8dp"/>
                     </LinearLayout>
 
-                    <!-- Masked phone e.g. "📞 077123****" — shown when phone is set -->
                     <TextView
                         android:id="@+id/tv_provider_phone"
                         android:layout_width="wrap_content"
@@ -144,7 +142,6 @@
                         android:textColor="@color/md_theme_onSurfaceVariant"
                         android:visibility="gone"/>
 
-                    <!-- Action buttons — equal weight so neither label gets clipped -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -152,7 +149,6 @@
                         android:layout_marginTop="14dp"
                         android:gravity="center_vertical">
 
-                        <!-- Call Provider button -->
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btn_call_provider"
                             android:layout_width="0dp"
@@ -169,7 +165,6 @@
                             android:backgroundTint="@color/md_theme_primary"
                             android:visibility="gone"/>
 
-                        <!-- Directions / View on Map button -->
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btn_directions"
                             style="@style/Widget.Material3.Button.OutlinedButton"
@@ -192,7 +187,6 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Equipment Section -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -218,15 +212,6 @@
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 
-    <!--
-        FAB + badge container.
-        clipChildren="false" + clipToPadding="false" on BOTH this FrameLayout
-        and its parent CoordinatorLayout (set below) let the badge TextView
-        render outside the FrameLayout boundary without being clipped.
-        paddingTop + paddingEnd give physical space so the badge is never cut.
-        The matching negative layout_margin compensates so the FAB stays
-        at the same visual position.
-    -->
     <FrameLayout
         android:id="@+id/fab_cart_container"
         android:layout_width="wrap_content"
@@ -239,7 +224,6 @@
         android:clipChildren="false"
         android:clipToPadding="false">
 
-        <!-- Cart FAB -->
         <com.google.android.material.floatingactionbutton.FloatingActionButton
             android:id="@+id/fab_cart"
             android:layout_width="wrap_content"
@@ -250,7 +234,6 @@
             app:useCompatPadding="false"
             app:tint="@android:color/white"/>
 
-        <!-- Badge — sits top|end of the FAB, fully visible because parent clips are off -->
         <TextView
             android:id="@+id/tv_fab_cart_count"
             android:layout_width="22dp"

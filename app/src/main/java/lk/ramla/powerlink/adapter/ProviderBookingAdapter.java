@@ -17,13 +17,6 @@ import lk.ramla.powerlink.utils.Constants;
 
 import java.util.Locale;
 
-/**
- * ProviderBookingAdapter
- *
- * Shows per-booking cards for the provider's bookings list.
- * Displays: equipment name, renter email, date range, days badge,
- * rate/day, TOTAL earned, status chip, and Mark Delivered button.
- */
 public class ProviderBookingAdapter
         extends ListAdapter<Booking, ProviderBookingAdapter.ViewHolder> {
 
@@ -39,6 +32,7 @@ public class ProviderBookingAdapter
             public boolean areItemsTheSame(@NonNull Booking a, @NonNull Booking b) {
                 return a.getBookingId().equals(b.getBookingId());
             }
+
             @Override
             public boolean areContentsTheSame(@NonNull Booking a, @NonNull Booking b) {
                 return a.getStatus().equals(b.getStatus());
@@ -69,16 +63,13 @@ public class ProviderBookingAdapter
         }
 
         void bind(Booking booking) {
-            // ── Basic info ────────────────────────────────────────────────
             b.tvEquipmentName.setText(booking.getEquipmentName());
             b.tvUserEmail.setText(booking.getUserEmail());
 
-            // ── Date range ────────────────────────────────────────────────
-            // Booking.endDate and numberOfDays may be null/0 on older records
-            // that pre-date the date-range picker. Fall back gracefully.
+
             String startDate = booking.getBookingDate();
-            String endDate   = booking.getEndDate();        // may be null
-            int    days      = booking.getNumberOfDays();   // may be 0
+            String endDate = booking.getEndDate();
+            int days = booking.getNumberOfDays();
             if (days < 1) days = 1;
 
             if (endDate == null || endDate.isEmpty() || endDate.equals(startDate)) {
@@ -88,24 +79,19 @@ public class ProviderBookingAdapter
                         + "  →  " + endDate);
             }
 
-            // Days badge
             b.tvDaysBadge.setText(days + (days == 1 ? " day" : " days"));
 
-            // ── Pricing ───────────────────────────────────────────────────
             double perDay = booking.getPricePerDay();
             b.tvPrice.setText(String.format(Locale.getDefault(), "Rs. %.2f/day", perDay));
 
-            // Total: use stored totalAmount if available, otherwise derive it
             double total = booking.getTotalAmount();
             if (total <= 0) total = perDay * days;
             b.tvTotalAmount.setText(String.format(Locale.getDefault(), "Rs. %.2f", total));
 
-            // ── Status chip ───────────────────────────────────────────────
             String status = booking.getStatus();
             b.chipStatus.setText(status != null ? capitalize(status) : "Pending");
             applyStatusColor(status);
 
-            // ── Mark Delivered button + Directions button ────────────────
             boolean showDeliverBtn = Constants.BOOKING_CONFIRMED.equals(status);
             b.layoutActionButtons.setVisibility(showDeliverBtn ? View.VISIBLE : View.GONE);
 

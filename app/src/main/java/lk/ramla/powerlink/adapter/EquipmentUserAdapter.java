@@ -9,25 +9,24 @@ import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
+
 import lk.ramla.powerlink.R;
 import lk.ramla.powerlink.databinding.ItemEquipmentUserBinding;
 import lk.ramla.powerlink.model.Equipment;
 
 import java.util.Locale;
 
-/**
- * EquipmentUserAdapter  (UPDATED)
- *
- * Now surfaces two actions instead of one:
- *   • "Book Now"     — original direct-checkout flow (unchanged)
- *   • "Add to Cart"  — adds the item to CartManager and shows a badge
- */
 public class EquipmentUserAdapter extends ListAdapter<Equipment, EquipmentUserAdapter.ViewHolder> {
 
-    public interface OnBookClickListener    { void onBook(Equipment equipment); }
-    public interface OnAddCartClickListener { void onAddToCart(Equipment equipment); }
+    public interface OnBookClickListener {
+        void onBook(Equipment equipment);
+    }
 
-    private final OnBookClickListener    bookListener;
+    public interface OnAddCartClickListener {
+        void onAddToCart(Equipment equipment);
+    }
+
+    private final OnBookClickListener bookListener;
     private final OnAddCartClickListener cartListener;
 
     public EquipmentUserAdapter(OnBookClickListener bookListener,
@@ -37,6 +36,7 @@ public class EquipmentUserAdapter extends ListAdapter<Equipment, EquipmentUserAd
             public boolean areItemsTheSame(@NonNull Equipment a, @NonNull Equipment b) {
                 return a.getEquipmentId().equals(b.getEquipmentId());
             }
+
             @Override
             public boolean areContentsTheSame(@NonNull Equipment a, @NonNull Equipment b) {
                 return a.isAvailable() == b.isAvailable();

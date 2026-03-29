@@ -13,27 +13,11 @@ import androidx.core.app.NotificationManagerCompat;
 import lk.ramla.powerlink.R;
 import lk.ramla.powerlink.ui.map.ProvidersMapActivity;
 
-/**
- * PowerAlertManager
- *
- * Posts the system notification for power-cut events and provides the
- * "Find Providers" action button that opens ProvidersMapActivity directly.
- *
- * Battery level is embedded in the notification body so users know whether
- * they can sustain a phone call before the device dies.
- */
 public class PowerAlertManager {
 
-    private static final String CHANNEL_ID   = "power_alerts";
-    private static final int    NOTIF_ID     = 9001;
+    private static final String CHANNEL_ID = "power_alerts";
+    private static final int NOTIF_ID = 9001;
 
-    /**
-     * Posts a high-priority notification with battery level and a
-     * "Find Providers" action that deep-links to the map.
-     *
-     * @param context    application context
-     * @param batteryPct current battery percentage; pass -1 if unknown
-     */
     public static void postPowerCutNotification(Context context, int batteryPct) {
         createChannel(context);
 
@@ -41,10 +25,9 @@ public class PowerAlertManager {
                 ? "Battery at " + batteryPct + "%."
                 : "Battery level unknown.";
 
-        String title   = "⚡ Power disruption detected";
+        String title = "⚡ Power disruption detected";
         String message = batteryText + " Find a nearby equipment provider?";
 
-        // Deep-link action: open map
         Intent mapIntent = new Intent(context, ProvidersMapActivity.class);
         mapIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
 
@@ -66,11 +49,9 @@ public class PowerAlertManager {
         try {
             NotificationManagerCompat.from(context).notify(NOTIF_ID, builder.build());
         } catch (SecurityException e) {
-            // POST_NOTIFICATIONS permission not granted — silent on older APIs
         }
     }
 
-    // ── Channel setup ─────────────────────────────────────────────────────
 
     private static void createChannel(Context context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

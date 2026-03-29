@@ -10,7 +10,8 @@ import android.view.KeyEvent;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
-import android.widget.Toast;
+
+import lk.ramla.powerlink.utils.PLToast;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
@@ -38,31 +39,25 @@ import java.util.Locale;
 import lk.ramla.powerlink.R;
 import lk.ramla.powerlink.databinding.ActivityLocationPickerBinding;
 
-/**
- * LocationPickerActivity
- * ──────────────────────
- * Full-screen Google Map that lets a provider tap to pick their location,
- * or search by typing an address in the search bar.
- */
 public class LocationPickerActivity extends AppCompatActivity implements OnMapReadyCallback {
 
-    public static final String EXTRA_LATITUDE   = "extra_latitude";
-    public static final String EXTRA_LONGITUDE  = "extra_longitude";
-    public static final String EXTRA_ADDRESS    = "extra_address";
+    public static final String EXTRA_LATITUDE = "extra_latitude";
+    public static final String EXTRA_LONGITUDE = "extra_longitude";
+    public static final String EXTRA_ADDRESS = "extra_address";
     public static final String EXTRA_INITIAL_LAT = "extra_initial_lat";
     public static final String EXTRA_INITIAL_LNG = "extra_initial_lng";
 
     public static final int REQUEST_LOCATION_PICKER = 1001;
 
     private static final LatLng DEFAULT_LATLNG = new LatLng(7.8731, 80.7718);
-    private static final float  DEFAULT_ZOOM   = 7.5f;
-    private static final float  SELECTED_ZOOM  = 15f;
+    private static final float DEFAULT_ZOOM = 7.5f;
+    private static final float SELECTED_ZOOM = 15f;
 
     private ActivityLocationPickerBinding binding;
     private GoogleMap map;
-    private Marker    selectedMarker;
-    private LatLng    selectedLatLng;
-    private String    selectedAddress = "";
+    private Marker selectedMarker;
+    private LatLng selectedLatLng;
+    private String selectedAddress = "";
 
     private FusedLocationProviderClient fusedClient;
 
@@ -85,11 +80,10 @@ public class LocationPickerActivity extends AppCompatActivity implements OnMapRe
 
         fusedClient = LocationServices.getFusedLocationProviderClient(this);
 
-        // Apply system bar insets so the bottom bar and FAB clear the navigation bar
         ViewCompat.setOnApplyWindowInsetsListener(binding.layoutBottomBar, (v, insets) -> {
             int navBar = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom;
             v.setPadding(v.getPaddingLeft(), v.getPaddingTop(), v.getPaddingRight(),
-                    navBar + (int)(16 * getResources().getDisplayMetrics().density));
+                    navBar + (int) (16 * getResources().getDisplayMetrics().density));
             return insets;
         });
 
@@ -101,7 +95,6 @@ public class LocationPickerActivity extends AppCompatActivity implements OnMapRe
         binding.btnConfirmLocation.setOnClickListener(v -> confirmSelection());
         binding.btnConfirmLocation.setEnabled(false);
 
-        // ── Address search ────────────────────────────────────────────────
         binding.etSearch.setOnEditorActionListener((v, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_SEARCH ||
                     (event != null && event.getKeyCode() == KeyEvent.KEYCODE_ENTER
@@ -114,7 +107,6 @@ public class LocationPickerActivity extends AppCompatActivity implements OnMapRe
         });
     }
 
-    // ── Address search (forward geocode) ──────────────────────────────────
 
     private void searchAddress(String query) {
         hideKeyboard();
@@ -126,7 +118,6 @@ public class LocationPickerActivity extends AppCompatActivity implements OnMapRe
                     Address first = results.get(0);
                     LatLng latLng = new LatLng(first.getLatitude(), first.getLongitude());
 
-                    // Build readable address string
                     StringBuilder sb = new StringBuilder();
                     for (int i = 0; i <= first.getMaxAddressLineIndex(); i++) {
                         if (i > 0) sb.append(", ");
@@ -142,13 +133,11 @@ public class LocationPickerActivity extends AppCompatActivity implements OnMapRe
                     });
                 } else {
                     runOnUiThread(() ->
-                            Toast.makeText(this, "No results found. Try a different address.",
-                                    Toast.LENGTH_SHORT).show());
+                            PLToast.show(this, "No results found. Try a different address.", PLToast.SHORT));
                 }
             } catch (IOException e) {
                 runOnUiThread(() ->
-                        Toast.makeText(this, "Search failed. Check your connection.",
-                                Toast.LENGTH_SHORT).show());
+                        PLToast.show(this, "Search failed. Check your connection.", PLToast.SHORT));
             }
         }).start();
     }
@@ -158,7 +147,6 @@ public class LocationPickerActivity extends AppCompatActivity implements OnMapRe
         if (imm != null) imm.hideSoftInputFromWindow(binding.etSearch.getWindowToken(), 0);
     }
 
-    // ── GoogleMap ready ───────────────────────────────────────────────────
 
     @Override
     public void onMapReady(@NonNull GoogleMap googleMap) {
@@ -185,7 +173,6 @@ public class LocationPickerActivity extends AppCompatActivity implements OnMapRe
         });
     }
 
-    // ── Marker helpers ────────────────────────────────────────────────────
 
     private void placeMarker(LatLng latLng) {
         selectedLatLng = latLng;
@@ -224,7 +211,6 @@ public class LocationPickerActivity extends AppCompatActivity implements OnMapRe
         }).start();
     }
 
-    // ── Location permission / current location ────────────────────────────
 
     private void requestOrMoveToLocation() {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
@@ -238,7 +224,10 @@ public class LocationPickerActivity extends AppCompatActivity implements OnMapRe
     private void moveToCurrentLocation() {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
                 != PackageManager.PERMISSION_GRANTED) return;
-        try { map.setMyLocationEnabled(true); } catch (SecurityException ignored) {}
+        try {
+            map.setMyLocationEnabled(true);
+        } catch (SecurityException ignored) {
+        }
         fusedClient.getLastLocation().addOnSuccessListener(location -> {
             if (location != null) {
                 LatLng here = new LatLng(location.getLatitude(), location.getLongitude());
@@ -247,17 +236,16 @@ public class LocationPickerActivity extends AppCompatActivity implements OnMapRe
         });
     }
 
-    // ── Confirm ───────────────────────────────────────────────────────────
 
     private void confirmSelection() {
         if (selectedLatLng == null) {
-            Toast.makeText(this, "Please tap a location on the map", Toast.LENGTH_SHORT).show();
+            PLToast.show(this, "Please tap a location on the map", PLToast.SHORT);
             return;
         }
         Intent result = new Intent();
-        result.putExtra(EXTRA_LATITUDE,  selectedLatLng.latitude);
+        result.putExtra(EXTRA_LATITUDE, selectedLatLng.latitude);
         result.putExtra(EXTRA_LONGITUDE, selectedLatLng.longitude);
-        result.putExtra(EXTRA_ADDRESS,   selectedAddress);
+        result.putExtra(EXTRA_ADDRESS, selectedAddress);
         setResult(RESULT_OK, result);
         finish();
     }

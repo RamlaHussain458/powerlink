@@ -21,6 +21,10 @@
             android:id="@+id/drawer_settings"
             android:icon="@drawable/settings_24px"
             android:title="Settings"/>
+        <item
+            android:id="@+id/drawer_help"
+            android:icon="@drawable/help_24px"
+            android:title="Help &amp; Support"/>
     </group>
     <group>
         <item

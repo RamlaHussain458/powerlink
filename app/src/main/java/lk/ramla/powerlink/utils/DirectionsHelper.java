@@ -21,7 +21,7 @@ import java.util.concurrent.Executors;
 
 public class DirectionsHelper {
 
-    private static final String TAG      = "DirectionsHelper";
+    private static final String TAG = "DirectionsHelper";
     private static final String BASE_URL =
             "https://maps.googleapis.com/maps/api/directions/json";
 
@@ -33,20 +33,21 @@ public class DirectionsHelper {
     public interface DirectionsCallback {
         void onSuccess(List<LatLng> points, String summary,
                        String duration, String distance);
+
         void onFailure(String error);
     }
 
     public static void getRoute(double originLat, double originLng,
-                                double destLat,   double destLng,
+                                double destLat, double destLng,
                                 String apiKey,
                                 DirectionsCallback callback) {
         executor.execute(() -> {
             try {
                 String urlStr = BASE_URL
-                        + "?origin="      + originLat + "," + originLng
-                        + "&destination=" + destLat   + "," + destLng
+                        + "?origin=" + originLat + "," + originLng
+                        + "&destination=" + destLat + "," + destLng
                         + "&mode=driving"
-                        + "&key="         + apiKey;
+                        + "&key=" + apiKey;
                 fetchAndParse(urlStr, callback);
             } catch (Exception e) {
                 Log.e(TAG, "Directions request failed", e);
@@ -55,11 +56,6 @@ public class DirectionsHelper {
         });
     }
 
-    /**
-     * Variant that accepts a free-text destination address instead of lat/lng.
-     * The Directions API geocodes the address automatically.
-     * Used by ProvidersMapActivity in delivery mode (provider → customer address).
-     */
     public static void getRouteToAddress(double originLat, double originLng,
                                          String destAddress,
                                          String apiKey,
@@ -68,10 +64,10 @@ public class DirectionsHelper {
             try {
                 String encodedDest = java.net.URLEncoder.encode(destAddress, "UTF-8");
                 String urlStr = BASE_URL
-                        + "?origin="      + originLat + "," + originLng
+                        + "?origin=" + originLat + "," + originLng
                         + "&destination=" + encodedDest
                         + "&mode=driving"
-                        + "&key="         + apiKey;
+                        + "&key=" + apiKey;
                 fetchAndParse(urlStr, callback);
             } catch (Exception e) {
                 Log.e(TAG, "Directions (address) request failed", e);
@@ -108,37 +104,34 @@ public class DirectionsHelper {
 
     private static void parseAndDeliver(String json, DirectionsCallback callback) {
         try {
-            JSONObject root   = new JSONObject(json);
-            String status     = root.getString("status");
+            JSONObject root = new JSONObject(json);
+            String status = root.getString("status");
 
             Log.d(TAG, "Directions API status: " + status);
 
             if (!"OK".equals(status)) {
-                // Also log the error_message field if present
                 String errorMsg = root.optString("error_message", "no error_message field");
                 Log.e(TAG, "Directions API error_message: " + errorMsg);
                 deliverFailure(callback, "Directions API status: " + status + " — " + errorMsg);
                 return;
             }
 
-            JSONArray routes   = root.getJSONArray("routes");
+            JSONArray routes = root.getJSONArray("routes");
             if (routes.length() == 0) {
                 deliverFailure(callback, "No routes found");
                 return;
             }
 
-            JSONObject route   = routes.getJSONObject(0);
-            String summary     = route.optString("summary", "");
+            JSONObject route = routes.getJSONObject(0);
+            String summary = route.optString("summary", "");
 
-            // Decode overview polyline
             String encodedPoly = route.getJSONObject("overview_polyline")
                     .getString("points");
             List<LatLng> points = PolyUtil.decode(encodedPoly);
 
-            // Duration + distance from first leg
-            JSONObject leg      = route.getJSONArray("legs").getJSONObject(0);
-            String duration     = leg.getJSONObject("duration").getString("text");
-            String distance     = leg.getJSONObject("distance").getString("text");
+            JSONObject leg = route.getJSONArray("legs").getJSONObject(0);
+            String duration = leg.getJSONObject("duration").getString("text");
+            String distance = leg.getJSONObject("distance").getString("text");
 
             Log.d(TAG, "Route found: " + duration + " / " + distance);
 

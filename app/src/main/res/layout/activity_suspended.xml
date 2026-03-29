@@ -8,7 +8,6 @@
     android:background="@color/md_theme_background"
     android:fitsSystemWindows="true">
 
-    <!-- Error-toned header strip -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="200dp"
@@ -58,60 +57,60 @@
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:gravity="center"
                     android:orientation="vertical"
-                    android:padding="28dp"
-                    android:gravity="center">
+                    android:padding="28dp">
 
                     <TextView
                         android:id="@+id/tv_title"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_marginBottom="12dp"
                         android:text="Account Suspended"
-                        android:textSize="26sp"
-                        android:textStyle="bold"
                         android:textColor="@color/md_theme_onSurface"
-                        android:layout_marginBottom="12dp"/>
+                        android:textSize="26sp"
+                        android:textStyle="bold" />
 
                     <TextView
                         android:id="@+id/tv_message"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Your account has been suspended. Please contact our support team for assistance."
-                        android:textSize="15sp"
-                        android:textColor="@color/md_theme_onSurfaceVariant"
+                        android:layout_marginBottom="28dp"
                         android:gravity="center"
                         android:lineSpacingExtra="4dp"
-                        android:layout_marginBottom="28dp"/>
+                        android:text="Your account has been suspended. Please contact our support team for assistance."
+                        android:textColor="@color/md_theme_onSurfaceVariant"
+                        android:textSize="15sp" />
 
-                    <!-- Status chip -->
                     <com.google.android.material.card.MaterialCardView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        app:cardCornerRadius="20dp"
+                        android:layout_marginBottom="28dp"
                         app:cardBackgroundColor="@color/md_theme_errorContainer"
-                        app:cardElevation="0dp"
-                        android:layout_marginBottom="28dp">
+                        app:cardCornerRadius="20dp"
+                        app:cardElevation="0dp">
+
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="🚫  Account Suspended"
-                            android:textSize="13sp"
-                            android:textStyle="bold"
-                            android:textColor="@color/md_theme_error"
                             android:paddingHorizontal="16dp"
-                            android:paddingVertical="8dp"/>
+                            android:paddingVertical="8dp"
+                            android:text="🚫  Account Suspended"
+                            android:textColor="@color/md_theme_error"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
                     </com.google.android.material.card.MaterialCardView>
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btn_logout"
                         android:layout_width="match_parent"
                         android:layout_height="52dp"
-                        android:text="Logout"
                         android:backgroundTint="@color/md_theme_error"
+                        android:text="Logout"
                         android:textColor="@color/md_theme_onError"
                         app:cornerRadius="14dp"
                         app:icon="@drawable/ic_logout"
-                        app:iconGravity="textStart"/>
+                        app:iconGravity="textStart" />
 
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>

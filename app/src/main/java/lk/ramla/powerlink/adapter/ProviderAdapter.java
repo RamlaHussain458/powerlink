@@ -9,6 +9,7 @@ import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
+
 import lk.ramla.powerlink.R;
 import lk.ramla.powerlink.databinding.ItemProviderBinding;
 import lk.ramla.powerlink.model.Provider;
@@ -30,6 +31,7 @@ public class ProviderAdapter extends ListAdapter<Provider, ProviderAdapter.ViewH
             public boolean areItemsTheSame(@NonNull Provider a, @NonNull Provider b) {
                 return Objects.equals(a.getUid(), b.getUid());
             }
+
             @Override
             public boolean areContentsTheSame(@NonNull Provider a, @NonNull Provider b) {
                 return Objects.equals(a.getUid(), b.getUid())
@@ -67,8 +69,6 @@ public class ProviderAdapter extends ListAdapter<Provider, ProviderAdapter.ViewH
                     provider.getBusinessName() : provider.getName());
             b.tvLocation.setText(provider.getLocation() != null ? provider.getLocation() : "Location not set");
 
-            // Only show a rating when at least one user has rated.
-            // Showing "★ 0.0" before any rating exists looks broken and misleading.
             int totalRatings = provider.getTotalRatings();
             if (totalRatings > 0) {
                 b.tvRating.setText(String.format(Locale.getDefault(),

@@ -18,7 +18,6 @@
         android:orientation="vertical"
         android:padding="16dp">
 
-        <!-- Row 1: Equipment name + status chip -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -78,7 +77,6 @@
             android:background="@color/md_theme_outlineVariant"
             android:layout_marginVertical="12dp"/>
 
-        <!-- Row 2: Date range + days badge -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -115,7 +113,6 @@
                 android:text="1 day"/>
         </LinearLayout>
 
-        <!-- Row 3: Rate/day + Total earned -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -169,7 +166,6 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Row 4: Action buttons — shown only for confirmed bookings -->
         <LinearLayout
             android:id="@+id/layout_action_buttons"
             android:layout_width="match_parent"
@@ -178,7 +174,6 @@
             android:layout_marginTop="12dp"
             android:visibility="gone">
 
-            <!-- Mark Delivered button -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_mark_delivered"
                 android:layout_width="match_parent"
@@ -190,7 +185,6 @@
                 app:iconSize="18dp"
                 style="@style/Widget.Material3.Button.TonalButton"/>
 
-            <!-- Get Directions button — always shown for confirmed bookings -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_get_directions"
                 style="@style/Widget.Material3.Button.OutlinedButton"

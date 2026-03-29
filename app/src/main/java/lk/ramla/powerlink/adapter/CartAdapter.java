@@ -18,34 +18,24 @@ import java.util.Locale;
 import lk.ramla.powerlink.databinding.ItemCartBinding;
 import lk.ramla.powerlink.model.CartItem;
 
-/**
- * CartAdapter — updated to use MaterialDatePicker date-range picker.
- *
- * The old UX had two separate controls:
- *   1. A single-date DatePickerDialog  (start date only)
- *   2. A +/− stepper                   (number of days)
- *
- * These are replaced by a single "Select dates" chip that opens a
- * two-calendar Material date-range picker. The user taps a start date
- * and an end date; numberOfDays is derived automatically.
- *
- * The days stepper views (btnDaysDecrease, tvDaysCount, btnDaysIncrease)
- * should be GONE in item_cart.xml — they are no longer used here.
- * The tvCartDate / tvDateLabel view is repurposed as the "Select dates" chip.
- */
 public class CartAdapter extends RecyclerView.Adapter<CartAdapter.ViewHolder> {
 
-    public interface OnRemoveListener { void onRemove(int position); }
-    public interface OnItemChanged    { void onChanged(); }
+    public interface OnRemoveListener {
+        void onRemove(int position);
+    }
 
-    private final List<CartItem>   items;
+    public interface OnItemChanged {
+        void onChanged();
+    }
+
+    private final List<CartItem> items;
     private final OnRemoveListener removeListener;
-    private final OnItemChanged    changeListener;
+    private final OnItemChanged changeListener;
 
     public CartAdapter(List<CartItem> items,
                        OnRemoveListener removeListener,
                        OnItemChanged changeListener) {
-        this.items          = items;
+        this.items = items;
         this.removeListener = removeListener;
         this.changeListener = changeListener;
     }
@@ -63,9 +53,11 @@ public class CartAdapter extends RecyclerView.Adapter<CartAdapter.ViewHolder> {
     }
 
     @Override
-    public int getItemCount() { return items.size(); }
+    public int getItemCount() {
+        return items.size();
+    }
 
-    // ─────────────────────────────────────────────────────────────────────
+
     class ViewHolder extends RecyclerView.ViewHolder {
         private final ItemCartBinding b;
 
@@ -84,15 +76,11 @@ public class CartAdapter extends RecyclerView.Adapter<CartAdapter.ViewHolder> {
             refreshDateLabel(item);
             refreshSubtotal(item);
 
-            // ── Date-range picker ─────────────────────────────────────────
-            // Tapping the date chip opens a two-calendar Material range picker.
-            // Past dates are disabled via CalendarConstraints.
+
             b.tvCartDate.setOnClickListener(v -> {
-                // Only FragmentActivity hosts can show a DialogFragment
                 if (!(v.getContext() instanceof FragmentActivity)) return;
                 FragmentActivity activity = (FragmentActivity) v.getContext();
 
-                // Constrain: no dates before today (UTC midnight)
                 CalendarConstraints constraints = new CalendarConstraints.Builder()
                         .setValidator(DateValidatorPointForward.now())
                         .build();
@@ -116,22 +104,18 @@ public class CartAdapter extends RecyclerView.Adapter<CartAdapter.ViewHolder> {
                 picker.show(activity.getSupportFragmentManager(), "DATE_RANGE_" + getAdapterPosition());
             });
 
-            // ── Remove ────────────────────────────────────────────────────
             b.btnRemoveCart.setOnClickListener(v ->
                     removeListener.onRemove(getAdapterPosition()));
 
-            // Hide the old stepper controls — they are superseded by the range picker.
-            // If your item_cart.xml still has these views, hide them here so
-            // existing layouts don't need an immediate redesign:
+
             if (b.btnDaysDecrease != null) b.btnDaysDecrease.setVisibility(android.view.View.GONE);
-            if (b.tvDaysCount     != null) b.tvDaysCount.setVisibility(android.view.View.GONE);
+            if (b.tvDaysCount != null) b.tvDaysCount.setVisibility(android.view.View.GONE);
             if (b.btnDaysIncrease != null) b.btnDaysIncrease.setVisibility(android.view.View.GONE);
         }
 
-        /** Shows the selected date range, or a prompt if not yet chosen. */
         private void refreshDateLabel(CartItem item) {
             String start = item.getBookingDate();
-            String end   = item.getEndDate();
+            String end = item.getEndDate();
             if (start == null || start.isEmpty()) {
                 b.tvDateLabel.setText("Tap to select rental dates");
             } else if (start.equals(end) || end == null || end.isEmpty()) {
@@ -142,7 +126,6 @@ public class CartAdapter extends RecyclerView.Adapter<CartAdapter.ViewHolder> {
             }
         }
 
-        /** Updates the per-item subtotal line. */
         private void refreshSubtotal(CartItem item) {
             b.tvItemSubtotal.setText(String.format(Locale.getDefault(),
                     "Rs. %.2f × %d day%s = Rs. %.2f",

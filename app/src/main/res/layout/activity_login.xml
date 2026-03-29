@@ -13,7 +13,6 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-        <!-- ── Hero section with gradient ── -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="260dp"
@@ -53,7 +52,6 @@
 
         </LinearLayout>
 
-        <!-- ── Form card floating over hero ── -->
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -78,7 +76,6 @@
                     android:textColor="@color/md_theme_onSurface"
                     android:layout_marginBottom="20dp"/>
 
-                <!-- Email -->
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/til_email"
                     style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
@@ -100,7 +97,6 @@
                         android:imeOptions="actionNext"/>
                 </com.google.android.material.textfield.TextInputLayout>
 
-                <!-- Password -->
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/til_password"
                     style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
@@ -124,7 +120,6 @@
                         android:imeOptions="actionDone"/>
                 </com.google.android.material.textfield.TextInputLayout>
 
-                <!-- Error text -->
                 <TextView
                     android:id="@+id/tv_error"
                     android:layout_width="match_parent"
@@ -134,7 +129,6 @@
                     android:visibility="gone"
                     android:layout_marginTop="6dp"/>
 
-                <!-- Forgot Password -->
                 <TextView
                     android:id="@+id/tv_forgot_password"
                     android:layout_width="wrap_content"
@@ -153,7 +147,6 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- ── Buttons and bottom content ── -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -162,7 +155,6 @@
             android:paddingTop="20dp"
             android:paddingBottom="36dp">
 
-            <!-- Sign In Button -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_login"
                 android:layout_width="match_parent"
@@ -173,7 +165,6 @@
                 android:backgroundTint="@color/md_theme_primary"
                 app:cornerRadius="16dp"/>
 
-            <!-- Divider with "or" -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -201,7 +192,6 @@
                     android:background="@color/md_theme_outlineVariant"/>
             </LinearLayout>
 
-            <!-- Google Sign-In -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_google_sign_in"
                 style="@style/Widget.Material3.Button.OutlinedButton"
@@ -218,7 +208,6 @@
                 android:backgroundTint="@color/md_theme_surfaceContainerLow"
                 app:cornerRadius="16dp"/>
 
-            <!-- Progress Bar -->
             <ProgressBar
                 android:id="@+id/progress_bar"
                 android:layout_width="wrap_content"
@@ -227,7 +216,6 @@
                 android:layout_gravity="center"
                 android:layout_marginTop="14dp"/>
 
-            <!-- Register link -->
             <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"

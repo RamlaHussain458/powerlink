@@ -15,7 +15,6 @@
         android:paddingTop="16dp"
         android:paddingBottom="16dp">
 
-        <!-- ── Profile picture card ───────────────────────────────────── -->
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -47,7 +46,6 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- ── Name ───────────────────────────────────────────────────── -->
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/til_name"
             style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
@@ -61,7 +59,6 @@
                 android:layout_height="wrap_content"/>
         </com.google.android.material.textfield.TextInputLayout>
 
-        <!-- ── Business name ──────────────────────────────────────────── -->
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/til_business_name"
             style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
@@ -76,7 +73,6 @@
                 android:layout_height="wrap_content"/>
         </com.google.android.material.textfield.TextInputLayout>
 
-        <!-- ── Phone number (shown to users with confirmed bookings) ─── -->
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/til_phone"
             style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
@@ -93,7 +89,6 @@
                 android:inputType="phone"/>
         </com.google.android.material.textfield.TextInputLayout>
 
-        <!-- ── Location: text field (read-only, filled by map picker) ── -->
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/til_location"
             style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
@@ -112,7 +107,6 @@
                 android:inputType="none"/>
         </com.google.android.material.textfield.TextInputLayout>
 
-        <!-- ── Pick location button ───────────────────────────────────── -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_pick_location"
             style="@style/Widget.Material3.Button.OutlinedButton"
@@ -123,7 +117,6 @@
             app:cornerRadius="12dp"
             app:icon="@drawable/ic_location"/>
 
-        <!-- Live coords hint — shown once a pin is dropped -->
         <TextView
             android:id="@+id/tv_location_coords"
             android:layout_width="match_parent"
@@ -134,14 +127,12 @@
             android:layout_marginTop="4dp"
             android:drawablePadding="4dp"/>
 
-        <!-- ── Divider ─────────────────────────────────────────────────── -->
         <com.google.android.material.divider.MaterialDivider
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
             android:layout_marginBottom="4dp"/>
 
-        <!-- ── Save button ────────────────────────────────────────────── -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_save"
             android:layout_width="match_parent"
@@ -152,7 +143,6 @@
             app:cornerRadius="12dp"
             app:icon="@drawable/ic_save"/>
 
-        <!-- ── Logout button ──────────────────────────────────────────── -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_logout"
             style="@style/Widget.Material3.Button.OutlinedButton"

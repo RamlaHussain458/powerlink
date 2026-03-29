@@ -8,7 +8,6 @@
         android:id="@+id/nav_bookings"
         android:icon="@drawable/ic_bookings"
         android:title="Bookings"/>
-    <!--  FIX: Map tab so users can browse providers on a map  -->
     <item
         android:id="@+id/nav_map"
         android:icon="@drawable/ic_location"

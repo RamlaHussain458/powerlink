@@ -18,33 +18,20 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * BookingRepository — updated to dual-write Firestore + SQLite.
- *
- * Every Firestore snapshot is also synced to the local SQLite database via
- * BookingDatabaseHelper so the app satisfies the SQLite requirement and
- * users see cached bookings instantly even with no internet.
- *
- * Flow:
- *   1. Snapshot arrives from Firestore real-time listener.
- *   2. List is posted to LiveData (UI updates).
- *   3. List is synced to SQLite on a background thread (non-blocking).
- *   4. On next cold launch with no internet, the ViewModel can read from
- *      SQLite directly (see getUserBookingsCached / getProviderBookingsCached).
- */
+
 public class BookingRepository {
 
     private static final String TAG = "BookingRepo";
 
     private static BookingRepository instance;
-    private final FirebaseFirestore    db;
+    private final FirebaseFirestore db;
     private final BookingDatabaseHelper sqliteDb;
 
     private ListenerRegistration userBookingsListener;
     private ListenerRegistration providerBookingsListener;
 
     private BookingRepository(Context context) {
-        db       = FirebaseFirestore.getInstance();
+        db = FirebaseFirestore.getInstance();
         sqliteDb = BookingDatabaseHelper.getInstance(context);
     }
 
@@ -53,14 +40,12 @@ public class BookingRepository {
         return instance;
     }
 
-    // Keep no-arg getInstance for callers that already have an instance
     public static synchronized BookingRepository getInstance() {
         if (instance == null) throw new IllegalStateException(
                 "Call getInstance(Context) first");
         return instance;
     }
 
-    // ── Create ────────────────────────────────────────────────────────────
 
     public void createBooking(Booking booking, MutableLiveData<Resource<Boolean>> result) {
         result.setValue(Resource.loading(null));
@@ -69,21 +54,18 @@ public class BookingRepository {
         booking.setCreatedAt(Timestamp.now());
         db.collection("bookings").document(bookingId).set(booking)
                 .addOnSuccessListener(unused -> {
-                    // Also write to SQLite immediately
                     new Thread(() -> sqliteDb.upsertBooking(booking)).start();
                     result.setValue(Resource.success(true));
                 })
                 .addOnFailureListener(e -> result.setValue(Resource.error(e.getMessage(), null)));
     }
 
-    // ── Real-time user bookings ───────────────────────────────────────────
 
     public void listenUserBookings(String userId,
                                    MutableLiveData<Resource<List<Booking>>> result) {
         removeUserBookingsListener();
         result.setValue(Resource.loading(null));
 
-        // Serve SQLite cache instantly while Firestore loads
         new Thread(() -> {
             List<Booking> cached = sqliteDb.getUserBookings(userId);
             if (!cached.isEmpty()) {
@@ -105,7 +87,6 @@ public class BookingRepository {
                         }
                     }
                     result.setValue(Resource.success(list));
-                    // Sync to SQLite in background
                     new Thread(() -> sqliteDb.syncBookings(userId, list)).start();
                 });
     }
@@ -117,14 +98,12 @@ public class BookingRepository {
         }
     }
 
-    // ── Real-time provider bookings ───────────────────────────────────────
 
     public void listenProviderBookings(String providerId,
                                        MutableLiveData<Resource<List<Booking>>> result) {
         removeProviderBookingsListener();
         result.setValue(Resource.loading(null));
 
-        // Serve SQLite cache instantly
         new Thread(() -> {
             List<Booking> cached = sqliteDb.getProviderBookings(providerId);
             if (!cached.isEmpty()) {
@@ -157,7 +136,6 @@ public class BookingRepository {
         }
     }
 
-    // ── SQLite-only reads (offline fallback) ──────────────────────────────
 
     public List<Booking> getUserBookingsCached(String userId) {
         return sqliteDb.getUserBookings(userId);
@@ -167,7 +145,6 @@ public class BookingRepository {
         return sqliteDb.getProviderBookings(providerId);
     }
 
-    // ── Legacy one-shot methods ───────────────────────────────────────────
 
     public void getUserBookings(String userId,
                                 MutableLiveData<Resource<List<Booking>>> result) {
@@ -206,7 +183,6 @@ public class BookingRepository {
         db.collection("bookings").document(bookingId)
                 .update("status", newStatus)
                 .addOnSuccessListener(u -> {
-                    // Keep SQLite in sync
                     new Thread(() -> sqliteDb.updateStatus(bookingId, newStatus)).start();
                     result.setValue(Resource.success(true));
                 })
