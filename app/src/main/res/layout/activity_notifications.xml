@@ -39,7 +39,6 @@
             android:indeterminateTint="@color/md_theme_primary"
             android:layout_marginTop="32dp"/>
 
-        <!-- Empty state -->
         <LinearLayout
             android:id="@+id/layout_empty_notifications"
             android:layout_width="match_parent"

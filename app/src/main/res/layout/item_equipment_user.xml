@@ -73,7 +73,6 @@
                 android:ellipsize="end"
                 android:layout_marginTop="6dp"/>
 
-            <!-- Action buttons row -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -81,7 +80,6 @@
                 android:layout_marginTop="12dp"
                 android:weightSum="2">
 
-                <!-- "Add to Cart" — outlined style -->
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_add_to_cart"
                     style="@style/Widget.Material3.Button.OutlinedButton"
@@ -93,7 +91,6 @@
                     android:textSize="12sp"
                     app:cornerRadius="8dp"/>
 
-                <!-- "Book Now" — filled style (original) -->
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_book"
                     android:layout_width="0dp"

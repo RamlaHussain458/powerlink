@@ -85,7 +85,6 @@
                 android:inputType="phone"/>
         </com.google.android.material.textfield.TextInputLayout>
 
-        <!-- ── Emergency contact (used by SOS screen) ────────────────── -->
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/til_emergency_contact"
             style="@style/Widget.Material3.TextInputLayout.OutlinedBox"

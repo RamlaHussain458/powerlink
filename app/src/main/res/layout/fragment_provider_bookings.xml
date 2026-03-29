@@ -1,9 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-    fragment_provider_bookings.xml
-    Title "Booking Requests" is set in the AppBar by the Activity on tab switch.
-    No duplicate title inside the fragment.
--->
+
 <androidx.coordinatorlayout.widget.CoordinatorLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"

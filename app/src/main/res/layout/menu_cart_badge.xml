@@ -1,14 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-    res/layout/menu_cart_badge.xml
 
-    Action-view layout used by the "My Cart" item in the navigation drawer menu.
-    Shows a red circular badge with the current item count.
-    The badge is GONE when the cart is empty.
-
-    Fixed: badge is now fully visible (not half-hidden) using a proper
-    FrameLayout with enough width so the badge renders inside bounds.
--->
 <FrameLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="48dp"

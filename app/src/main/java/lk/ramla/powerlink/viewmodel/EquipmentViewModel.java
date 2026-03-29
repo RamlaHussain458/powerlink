@@ -16,26 +16,34 @@ import java.util.List;
 public class EquipmentViewModel extends AndroidViewModel {
 
     private final EquipmentRepository repository;
-    public MutableLiveData<Resource<Boolean>> addResult = new MutableLiveData<>();
-    public MutableLiveData<Resource<List<Equipment>>> equipmentList = new MutableLiveData<>();
-    public MutableLiveData<Resource<Boolean>> updateResult = new MutableLiveData<>();
-    public MutableLiveData<Resource<Boolean>> deleteResult = new MutableLiveData<>();
+
+    public final MutableLiveData<Resource<Boolean>> addResult = new MutableLiveData<>();
+    public final MutableLiveData<Resource<List<Equipment>>> equipmentList = new MutableLiveData<>();
+    public final MutableLiveData<Resource<Boolean>> updateResult = new MutableLiveData<>();
+    public final MutableLiveData<Resource<Boolean>> deleteResult = new MutableLiveData<>();
+
+
+    private boolean isDashboardViewModel = false;
 
     public EquipmentViewModel(@NonNull Application application) {
         super(application);
         repository = EquipmentRepository.getInstance();
     }
 
-    public void addEquipment(String providerId, Equipment equipment, Uri imageUri) {
-        repository.addEquipment(providerId, equipment, imageUri, addResult);
-    }
 
     public void loadProviderEquipment(String providerId) {
+        isDashboardViewModel = true;
         repository.getProviderEquipment(providerId, equipmentList);
     }
 
+
     public void loadEquipmentForProvider(String providerId) {
         repository.getEquipmentForProvider(providerId, equipmentList);
+    }
+
+
+    public void addEquipment(String providerId, Equipment equipment, Uri imageUri) {
+        repository.addEquipment(providerId, equipment, imageUri, addResult);
     }
 
     public void toggleAvailability(String providerId, String equipmentId, boolean available) {
@@ -46,14 +54,24 @@ public class EquipmentViewModel extends AndroidViewModel {
         repository.updateEquipmentPrice(providerId, equipmentId, price, updateResult);
     }
 
+    public void updateEquipment(String providerId, String equipmentId,
+                                String name, String type, double price, String description,
+                                Uri imageUri) {
+        repository.updateEquipment(providerId, equipmentId, name, type, price,
+                description, imageUri, updateResult);
+    }
+
     public void deleteEquipment(String providerId, String equipmentId) {
         repository.deleteEquipment(providerId, equipmentId, deleteResult);
     }
 
+
     @Override
     protected void onCleared() {
         super.onCleared();
-        // Remove Firestore real-time listener to avoid callbacks after ViewModel is destroyed
-        repository.removeProviderEquipmentListener();
+
+        if (isDashboardViewModel) {
+            repository.detachProviderEquipmentListener();
+        }
     }
 }

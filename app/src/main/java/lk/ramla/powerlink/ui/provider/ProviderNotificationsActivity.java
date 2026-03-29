@@ -27,24 +27,18 @@ import lk.ramla.powerlink.R;
 import lk.ramla.powerlink.adapter.NotificationAdapter;
 import lk.ramla.powerlink.model.AppNotification;
 
-/**
- * ProviderNotificationsActivity — provider-side notifications.
- *
- * Reads from providers/{uid}/notifications/ (separate from user notifications).
- * Uses the same grouped NotificationAdapter (Today / Yesterday / This Week / Earlier).
- * Supports Clear All via overflow menu.
- */
+
 public class ProviderNotificationsActivity extends AppCompatActivity {
 
-    private RecyclerView        rvNotifications;
-    private View                layoutEmpty;
-    private ProgressBar         progressBar;
+    private RecyclerView rvNotifications;
+    private View layoutEmpty;
+    private ProgressBar progressBar;
     private NotificationAdapter adapter;
     private ListenerRegistration listenerReg;
-    private String               uid;
+    private String uid;
 
-    private boolean              firstLoadDone = false;
-    private List<AppNotification> currentList  = new ArrayList<>();
+    private boolean firstLoadDone = false;
+    private List<AppNotification> currentList = new ArrayList<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -59,30 +53,32 @@ public class ProviderNotificationsActivity extends AppCompatActivity {
         }
 
         rvNotifications = findViewById(R.id.rvNotifications);
-        layoutEmpty     = findViewById(R.id.layout_empty_notifications);
-        progressBar     = findViewById(R.id.progressBarNotifications);
+        layoutEmpty = findViewById(R.id.layout_empty_notifications);
+        progressBar = findViewById(R.id.progressBarNotifications);
 
         adapter = new NotificationAdapter();
         rvNotifications.setLayoutManager(new LinearLayoutManager(this));
         rvNotifications.setAdapter(adapter);
 
-        if (layoutEmpty  != null) layoutEmpty.setVisibility(View.GONE);
-        if (progressBar  != null) progressBar.setVisibility(View.VISIBLE);
+        if (layoutEmpty != null) layoutEmpty.setVisibility(View.GONE);
+        if (progressBar != null) progressBar.setVisibility(View.VISIBLE);
 
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
-        if (user == null) { finish(); return; }
+        if (user == null) {
+            finish();
+            return;
+        }
         uid = user.getUid();
 
         startListening();
     }
 
-    // ── Options menu — Clear All ──────────────────────────────────────────
 
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
         if (firstLoadDone && !currentList.isEmpty()) {
             menu.add(Menu.NONE, R.id.menu_clear_all, Menu.NONE, "Clear All")
-                .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
+                    .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
         }
         return true;
     }
@@ -114,12 +110,12 @@ public class ProviderNotificationsActivity extends AppCompatActivity {
                 .get()
                 .addOnSuccessListener(snapshot -> {
                     WriteBatch batch = db.batch();
-                    for (DocumentSnapshot doc : snapshot.getDocuments()) batch.delete(doc.getReference());
+                    for (DocumentSnapshot doc : snapshot.getDocuments())
+                        batch.delete(doc.getReference());
                     batch.commit().addOnCompleteListener(task -> startListening());
                 });
     }
 
-    // ── Listener ─────────────────────────────────────────────────────────
 
     private void startListening() {
         FirebaseFirestore db = FirebaseFirestore.getInstance();
@@ -129,7 +125,10 @@ public class ProviderNotificationsActivity extends AppCompatActivity {
 
         listenerReg = query.addSnapshotListener((snapshot, error) -> {
             if (progressBar != null) progressBar.setVisibility(View.GONE);
-            if (error != null || snapshot == null) { showEmpty(true); return; }
+            if (error != null || snapshot == null) {
+                showEmpty(true);
+                return;
+            }
 
             List<AppNotification> list = new ArrayList<>();
             for (DocumentSnapshot doc : snapshot.getDocuments()) {
@@ -152,8 +151,9 @@ public class ProviderNotificationsActivity extends AppCompatActivity {
     }
 
     private void showEmpty(boolean empty) {
-        if (rvNotifications != null) rvNotifications.setVisibility(empty ? View.GONE : View.VISIBLE);
-        if (layoutEmpty     != null) layoutEmpty.setVisibility(empty ? View.VISIBLE : View.GONE);
+        if (rvNotifications != null)
+            rvNotifications.setVisibility(empty ? View.GONE : View.VISIBLE);
+        if (layoutEmpty != null) layoutEmpty.setVisibility(empty ? View.VISIBLE : View.GONE);
     }
 
     private void markAllRead(FirebaseFirestore db) {
@@ -174,6 +174,9 @@ public class ProviderNotificationsActivity extends AppCompatActivity {
     }
 
     @Override
-    public boolean onSupportNavigateUp() { finish(); return true; }
+    public boolean onSupportNavigateUp() {
+        finish();
+        return true;
+    }
 }
 

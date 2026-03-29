@@ -32,7 +32,6 @@
             android:paddingTop="12dp"
             android:paddingBottom="24dp">
 
-            <!-- ── ACCOUNT section ──────────────────────────────────── -->
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -56,7 +55,6 @@
                     android:layout_height="wrap_content"
                     android:orientation="vertical">
 
-                    <!-- Change Password -->
                     <LinearLayout
                         android:id="@+id/row_change_password"
                         android:layout_width="match_parent"
@@ -93,7 +91,6 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="56dp"/>
 
-                    <!-- Edit Profile (shortcut) -->
                     <LinearLayout
                         android:id="@+id/row_edit_profile"
                         android:layout_width="match_parent"
@@ -128,7 +125,6 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- ── NOTIFICATIONS section ────────────────────────────── -->
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -152,7 +148,6 @@
                     android:layout_height="wrap_content"
                     android:orientation="vertical">
 
-                    <!-- Booking alerts toggle -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="56dp"
@@ -185,7 +180,6 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="56dp"/>
 
-                    <!-- Promotional notifications toggle -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="56dp"
@@ -216,7 +210,6 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- ── APPEARANCE section ───────────────────────────────── -->
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -240,7 +233,6 @@
                     android:layout_height="wrap_content"
                     android:orientation="vertical">
 
-                    <!-- Dark Mode -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="56dp"
@@ -270,7 +262,6 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- ── ABOUT section ────────────────────────────────────── -->
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -294,7 +285,6 @@
                     android:layout_height="wrap_content"
                     android:orientation="vertical">
 
-                    <!-- App version (non-clickable) -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="56dp"
@@ -329,7 +319,6 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="56dp"/>
 
-                    <!-- Privacy Policy -->
                     <LinearLayout
                         android:id="@+id/row_privacy"
                         android:layout_width="match_parent"
@@ -364,7 +353,6 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- ── Danger zone: Delete account ─────────────────────── -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_delete_account"
                 style="@style/Widget.Material3.Button.OutlinedButton"

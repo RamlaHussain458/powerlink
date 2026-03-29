@@ -19,7 +19,6 @@
             android:backgroundTint="@color/md_theme_primary"
             app:liftOnScroll="true">
 
-            <!-- Toolbar wrapped in a RelativeLayout so we can overlay the bell badge -->
             <RelativeLayout
                 android:layout_width="match_parent"
                 android:layout_height="?attr/actionBarSize">
@@ -34,7 +33,6 @@
                     app:navigationIcon="@drawable/ic_menu"
                     app:navigationIconTint="@color/md_theme_onPrimary"/>
 
-                <!-- Bell icon + unread badge — pinned to the right of the toolbar -->
                 <FrameLayout
                     android:layout_width="44dp"
                     android:layout_height="44dp"
@@ -52,7 +50,6 @@
                         android:contentDescription="Notifications"
                         android:padding="2dp"/>
 
-                    <!-- Unread count badge — hidden when zero -->
                     <TextView
                         android:id="@+id/tv_bell_badge"
                         android:layout_width="18dp"

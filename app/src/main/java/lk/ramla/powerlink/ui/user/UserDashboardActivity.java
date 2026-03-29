@@ -1,8 +1,10 @@
 package lk.ramla.powerlink.ui.user;
 
 import android.Manifest;
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.location.Location;
@@ -46,26 +48,17 @@ import lk.ramla.powerlink.model.Provider;
 import lk.ramla.powerlink.receiver.PowerCutReceiver;
 import lk.ramla.powerlink.service.SosManager;
 import lk.ramla.powerlink.ui.auth.LoginActivity;
+import lk.ramla.powerlink.ui.auth.RegisterActivity;
+import lk.ramla.powerlink.ui.help.HelpActivity;
 import lk.ramla.powerlink.ui.map.ProvidersMapActivity;
 import lk.ramla.powerlink.ui.settings.SettingsActivity;
 import lk.ramla.powerlink.ui.sos.SosActivity;
 import lk.ramla.powerlink.utils.CartManager;
+import lk.ramla.powerlink.utils.PLToast;
 import lk.ramla.powerlink.viewmodel.AuthViewModel;
 import lk.ramla.powerlink.viewmodel.ProviderViewModel;
 
-/**
- * UserDashboardActivity — updated with:
- *
- *   1. Bell icon in the toolbar showing live unread-notification badge.
- *      Tapping it opens NotificationsActivity.
- *
- *   2. Power-cut dialog in onResume() — reads the SharedPreferences flag
- *      written by PowerCutReceiver and shows a Material AlertDialog offering
- *      "Find Providers" (→ ProvidersMapActivity) or dismiss.
- *
- *   3. SosManager (accelerometer fall detection) registered in onResume /
- *      unregistered in onPause. On impact → launches SosActivity.
- */
+
 public class UserDashboardActivity extends AppCompatActivity
         implements NavigationView.OnNavigationItemSelectedListener,
         CartManager.CartChangeListener {
@@ -78,21 +71,20 @@ public class UserDashboardActivity extends AppCompatActivity
     private ProviderAdapter providerAdapter;
 
     private UserBookingsFragment bookingsFragment;
-    private UserProfileFragment  profileFragment;
+    private UserProfileFragment profileFragment;
 
     private boolean suppressBottomNav = false;
+    private boolean isGuest = false;
 
     private TextView tvDrawerCartBadge;
 
     private Location userLocation = null;
     private FusedLocationProviderClient fusedClient;
 
-    // ── SOS ──────────────────────────────────────────────────────────────
     private SosManager sosManager;
-
-    // ── Bell badge ────────────────────────────────────────────────────────
+    private PowerCutReceiver powerCutReceiver;
     private ListenerRegistration bellBadgeListener;
-    private String               currentUid;
+    private String currentUid;
 
     private final ActivityResultLauncher<String> locationPermLauncher =
             registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
@@ -111,7 +103,6 @@ public class UserDashboardActivity extends AppCompatActivity
                 deselectDrawerItems();
             });
 
-    // ── Lifecycle ─────────────────────────────────────────────────────────
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -125,32 +116,32 @@ public class UserDashboardActivity extends AppCompatActivity
             return insets;
         });
 
-        fusedClient       = LocationServices.getFusedLocationProviderClient(this);
-        authViewModel     = new ViewModelProvider(this).get(AuthViewModel.class);
+        fusedClient = LocationServices.getFusedLocationProviderClient(this);
+        authViewModel = new ViewModelProvider(this).get(AuthViewModel.class);
         providerViewModel = new ViewModelProvider(this).get(ProviderViewModel.class);
 
-        if (authViewModel.getCurrentUser() == null) {
-            startActivity(new Intent(this, LoginActivity.class));
-            finish();
-            return;
+        isGuest = (authViewModel.getCurrentUser() == null);
+
+        if (!isGuest) {
+            currentUid = authViewModel.getCurrentUser().getUid();
+            sosManager = new SosManager(this, batteryPct -> runOnUiThread(() -> {
+                Intent sos = new Intent(this, SosActivity.class);
+                sos.putExtra(SosActivity.EXTRA_BATTERY_PCT, batteryPct);
+                startActivity(sos);
+            }));
+            setupBellBadge();
+            loadUserData();
+        } else {
+            binding.ivBell.setVisibility(View.GONE);
+            binding.tvBellBadge.setVisibility(View.GONE);
+            binding.tvWelcome.setText("Explore Equipment Providers");
         }
 
-        currentUid = authViewModel.getCurrentUser().getUid();
-
-        // SOS manager — fires dialog on accelerometer impact
-        sosManager = new SosManager(this, batteryPct -> runOnUiThread(() -> {
-            Intent sos = new Intent(this, SosActivity.class);
-            sos.putExtra(SosActivity.EXTRA_BATTERY_PCT, batteryPct);
-            startActivity(sos);
-        }));
-
         setupToolbar();
-        setupBellBadge();
         setupDrawer();
         setupBottomNav();
         setupRecyclerView();
         setupObservers();
-        loadUserData();
         requestLocationThenLoadProviders();
         showHomeContent();
 
@@ -162,14 +153,28 @@ public class UserDashboardActivity extends AppCompatActivity
     protected void onResume() {
         super.onResume();
         onCartChanged(CartManager.getInstance().getItemCount());
-        sosManager.register();
-        checkPendingPowerCutAlert();
+        if (!isGuest && sosManager != null) {
+            sosManager.register();
+            checkPendingPowerCutAlert();
+        }
+
+        if (!isGuest) {
+            powerCutReceiver = new PowerCutReceiver();
+            IntentFilter filter = new IntentFilter();
+            filter.addAction(Intent.ACTION_POWER_DISCONNECTED);
+            filter.addAction(Intent.ACTION_POWER_CONNECTED);
+            registerReceiver(powerCutReceiver, filter);
+        }
     }
 
     @Override
     protected void onPause() {
         super.onPause();
-        sosManager.unregister();
+        if (!isGuest && sosManager != null) sosManager.unregister();
+        if (!isGuest && powerCutReceiver != null) {
+            unregisterReceiver(powerCutReceiver);
+            powerCutReceiver = null;
+        }
     }
 
     @Override
@@ -179,25 +184,17 @@ public class UserDashboardActivity extends AppCompatActivity
         if (bellBadgeListener != null) bellBadgeListener.remove();
     }
 
-    // ── Power-cut dialog ──────────────────────────────────────────────────
 
-    /**
-     * Checks the SharedPreferences flag set by PowerCutReceiver.
-     * If the flag is set, shows a Material dialog and clears the flag.
-     */
     private void checkPendingPowerCutAlert() {
         SharedPreferences prefs = getSharedPreferences(
                 PowerCutReceiver.PREFS_POWER, Context.MODE_PRIVATE);
         if (!prefs.getBoolean(PowerCutReceiver.KEY_PENDING, false)) return;
 
         int batteryPct = prefs.getInt(PowerCutReceiver.KEY_BATTERY, -1);
-        prefs.edit()
-                .putBoolean(PowerCutReceiver.KEY_PENDING, false)
-                .apply();
+        prefs.edit().putBoolean(PowerCutReceiver.KEY_PENDING, false).apply();
 
         String batteryText = (batteryPct >= 0) ? " Battery at " + batteryPct + "%." : "";
-        String message = "Power disruption detected." + batteryText
-                + "\n\nFind nearby equipment providers?";
+        String message = "Power disruption detected." + batteryText + "\n\nFind nearby equipment providers?";
 
         new AlertDialog.Builder(this)
                 .setTitle("⚡ Power Alert")
@@ -208,18 +205,11 @@ public class UserDashboardActivity extends AppCompatActivity
                 .show();
     }
 
-    // ── Bell badge setup ──────────────────────────────────────────────────
 
-    /**
-     * Sets up real-time unread-count badge on the bell icon in the toolbar.
-     * The bell icon and badge overlay are part of activity_user_dashboard.xml.
-     */
     private void setupBellBadge() {
-        // Bell click → NotificationsActivity
         binding.ivBell.setOnClickListener(v ->
                 startActivity(new Intent(this, NotificationsActivity.class)));
 
-        // Real-time listener for unread count
         bellBadgeListener = FirebaseFirestore.getInstance()
                 .collection("users").document(currentUid)
                 .collection("notifications")
@@ -238,7 +228,6 @@ public class UserDashboardActivity extends AppCompatActivity
                 });
     }
 
-    // ── Location ──────────────────────────────────────────────────────────
 
     private void requestLocationThenLoadProviders() {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
@@ -264,37 +253,46 @@ public class UserDashboardActivity extends AppCompatActivity
     }
 
     private void filterAndShowProviders(List<Provider> all) {
-        if (userLocation == null || all == null) {
-            providerAdapter.submitList(all);
-            binding.tvProvidersLabel.setText("All Providers");
-            binding.tvNoProviders.setVisibility(
-                    (all == null || all.isEmpty()) ? View.VISIBLE : View.GONE);
+        if (all == null) {
+            providerAdapter.submitList(null);
+            binding.tvNoProviders.setVisibility(View.VISIBLE);
             return;
         }
-        List<Provider> nearby = new ArrayList<>();
-        for (Provider p : all) {
-            if (p.getLatitude() == 0.0 && p.getLongitude() == 0.0) {
-                nearby.add(p);
-                continue;
-            }
-            float[] result = new float[1];
-            Location.distanceBetween(
-                    userLocation.getLatitude(), userLocation.getLongitude(),
-                    p.getLatitude(), p.getLongitude(), result);
-            if (result[0] / 1000f <= NEARBY_RADIUS_KM) nearby.add(p);
-        }
-        if (nearby.isEmpty()) {
+        if (userLocation == null) {
             providerAdapter.submitList(all);
-            binding.tvProvidersLabel.setText("All Providers");
+            binding.tvProvidersLabel.setText("All Providers (" + all.size() + ")");
             binding.tvNoProviders.setVisibility(all.isEmpty() ? View.VISIBLE : View.GONE);
-        } else {
-            providerAdapter.submitList(nearby);
-            binding.tvProvidersLabel.setText("Nearby Providers (" + nearby.size() + ")");
-            binding.tvNoProviders.setVisibility(View.GONE);
+            return;
         }
+
+        List<Provider> sorted = new ArrayList<>(all);
+        sorted.sort((a, b) -> Float.compare(getDistanceKm(a), getDistanceKm(b)));
+
+        long nearbyCount = 0;
+        for (Provider p : sorted) {
+            if (getDistanceKm(p) <= NEARBY_RADIUS_KM) nearbyCount++;
+        }
+
+        providerAdapter.submitList(sorted);
+        if (nearbyCount > 0) {
+            binding.tvProvidersLabel.setText("All Providers (" + nearbyCount + " nearby)");
+        } else {
+            binding.tvProvidersLabel.setText("All Providers (" + sorted.size() + ")");
+        }
+        binding.tvNoProviders.setVisibility(sorted.isEmpty() ? View.VISIBLE : View.GONE);
     }
 
-    // ── CartChangeListener ────────────────────────────────────────────────
+    private float getDistanceKm(Provider p) {
+        if (userLocation == null || (p.getLatitude() == 0.0 && p.getLongitude() == 0.0)) {
+            return Float.MAX_VALUE;
+        }
+        float[] result = new float[1];
+        Location.distanceBetween(
+                userLocation.getLatitude(), userLocation.getLongitude(),
+                p.getLatitude(), p.getLongitude(), result);
+        return result[0] / 1000f;
+    }
+
 
     @Override
     public void onCartChanged(int itemCount) {
@@ -302,13 +300,11 @@ public class UserDashboardActivity extends AppCompatActivity
         updateDrawerCartBadge(itemCount);
     }
 
-    // ── Setup ─────────────────────────────────────────────────────────────
 
     private void setupToolbar() {
         setSupportActionBar(binding.toolbar);
-        // Default title for home tab
         if (getSupportActionBar() != null) {
-            getSupportActionBar().setTitle("Home");
+            getSupportActionBar().setTitle("PowerLink");
         }
     }
 
@@ -324,20 +320,64 @@ public class UserDashboardActivity extends AppCompatActivity
         if (cartItem != null && cartItem.getActionView() != null) {
             tvDrawerCartBadge = cartItem.getActionView().findViewById(R.id.tv_cart_badge);
         }
+
+        if (isGuest) {
+            configureDrawerForGuest();
+        }
     }
+
+    private void configureDrawerForGuest() {
+        // Header text
+        View headerView = binding.navView.getHeaderView(0);
+        TextView tvName = headerView.findViewById(R.id.tv_drawer_name);
+        TextView tvEmail = headerView.findViewById(R.id.tv_drawer_email);
+        if (tvName != null) tvName.setText("Guest");
+        if (tvEmail != null) tvEmail.setText("Tap below to sign in");
+
+        // Swap menu items: hide Logout, show Login/Register
+        MenuItem logout = binding.navView.getMenu().findItem(R.id.drawer_logout);
+        MenuItem login = binding.navView.getMenu().findItem(R.id.drawer_login);
+        if (logout != null) logout.setVisible(false);
+        if (login != null) login.setVisible(true);
+    }
+
 
     private void setupBottomNav() {
         binding.bottomNav.setOnItemSelectedListener(item -> {
             if (suppressBottomNav) return true;
             int id = item.getItemId();
-            if (id == R.id.nav_home)     { showHomeContent();  return true; }
-            if (id == R.id.nav_bookings) { showBookings();     return true; }
-            if (id == R.id.nav_map)      { openProvidersMap(); return true; }
-            if (id == R.id.nav_cart)     { openCart();         return true; }
-            if (id == R.id.nav_profile)  { showProfile();      return true; }
+            if (id == R.id.nav_home) {
+                showHomeContent();
+                return true;
+            }
+            if (id == R.id.nav_bookings) {
+                if (isGuest) {
+                    showLoginRequiredDialog("view bookings");
+                    return true;
+                }
+                showBookings();
+                return true;
+            }
+            if (id == R.id.nav_map) {
+                openProvidersMap();
+                return true;
+            }
+            if (id == R.id.nav_cart) {
+                openCart();
+                return true;
+            }
+            if (id == R.id.nav_profile) {
+                if (isGuest) {
+                    showLoginRequiredDialog("view your profile");
+                    return true;
+                }
+                showProfile();
+                return true;
+            }
             return false;
         });
     }
+
 
     private void setupRecyclerView() {
         providerAdapter = new ProviderAdapter(provider -> {
@@ -350,13 +390,17 @@ public class UserDashboardActivity extends AppCompatActivity
     }
 
     private void setupObservers() {
-        authViewModel.userData.observe(this, resource -> {
-            if (resource.isSuccess() && resource.data != null) {
-                binding.tvWelcome.setText("Welcome, " + resource.data.getName() + "!");
-                updateDrawerHeader(resource.data.getName(), resource.data.getEmail(),
-                        resource.data.getProfileImageUrl());
-            }
-        });
+        if (!isGuest) {
+            authViewModel.userData.observe(this, resource -> {
+                if (resource.isSuccess() && resource.data != null) {
+                    binding.tvWelcome.setText("Welcome, " + resource.data.getName() + "!");
+                    updateDrawerHeader(
+                            resource.data.getName(),
+                            resource.data.getEmail(),
+                            resource.data.getProfileImageUrl());
+                }
+            });
+        }
         providerViewModel.approvedProviders.observe(this, resource -> {
             binding.progressBar.setVisibility(View.GONE);
             if (resource.isSuccess() && resource.data != null) {
@@ -369,7 +413,6 @@ public class UserDashboardActivity extends AppCompatActivity
         authViewModel.fetchUserData(authViewModel.getCurrentUser().getUid());
     }
 
-    // ── Drawer header ─────────────────────────────────────────────────────
 
     private void updateDrawerHeader(String name, String email, String photoUrl) {
         View headerView = binding.navView.getHeaderView(0);
@@ -404,10 +447,22 @@ public class UserDashboardActivity extends AppCompatActivity
         }
     }
 
-    // ── Navigation ────────────────────────────────────────────────────────
+
+    public void showLoginRequiredDialog(String action) {
+        new AlertDialog.Builder(this)
+                .setTitle("Login Required")
+                .setMessage("Please log in or create an account to " + action + ".")
+                .setPositiveButton("Login", (d, w) ->
+                        startActivity(new Intent(this, LoginActivity.class)))
+                .setNegativeButton("Register", (d, w) ->
+                        startActivity(new Intent(this, RegisterActivity.class)))
+                .setNeutralButton("Cancel", null)
+                .show();
+    }
+
 
     private void showHomeContent() {
-        if (getSupportActionBar() != null) getSupportActionBar().setTitle("Home");
+        if (getSupportActionBar() != null) getSupportActionBar().setTitle("PowerLink");
         binding.cardWelcome.setVisibility(View.VISIBLE);
         binding.tvProvidersLabel.setVisibility(View.VISIBLE);
         binding.rvProviders.setVisibility(View.VISIBLE);
@@ -445,6 +500,10 @@ public class UserDashboardActivity extends AppCompatActivity
     }
 
     private void openSettings() {
+        if (isGuest) {
+            showLoginRequiredDialog("access settings");
+            return;
+        }
         settingsLauncher.launch(new Intent(this, SettingsActivity.class));
     }
 
@@ -459,21 +518,53 @@ public class UserDashboardActivity extends AppCompatActivity
         FragmentTransaction ft = getSupportFragmentManager().beginTransaction();
         for (Fragment f : getSupportFragmentManager().getFragments()) ft.hide(f);
         if (!target.isAdded()) ft.add(R.id.fragment_container, target, tag);
-        else                   ft.show(target);
+        else ft.show(target);
         ft.commit();
     }
+
 
     @Override
     public boolean onNavigationItemSelected(@NonNull MenuItem item) {
         int id = item.getItemId();
         suppressBottomNav = true;
-        if      (id == R.id.drawer_home)     { showHomeContent(); binding.bottomNav.setSelectedItemId(R.id.nav_home); }
-        else if (id == R.id.drawer_bookings) { showBookings();    binding.bottomNav.setSelectedItemId(R.id.nav_bookings); }
-        else if (id == R.id.drawer_cart)     { openCart(); }
-        else if (id == R.id.drawer_map)      { openProvidersMap(); }
-        else if (id == R.id.drawer_profile)  { showProfile(); binding.bottomNav.setSelectedItemId(R.id.nav_profile); }
-        else if (id == R.id.drawer_settings) { openSettings(); }
-        else if (id == R.id.drawer_logout)   { logout(); }
+
+        if (id == R.id.drawer_home) {
+            showHomeContent();
+            binding.bottomNav.setSelectedItemId(R.id.nav_home);
+
+        } else if (id == R.id.drawer_bookings) {
+            if (isGuest) showLoginRequiredDialog("view bookings");
+            else {
+                showBookings();
+                binding.bottomNav.setSelectedItemId(R.id.nav_bookings);
+            }
+
+        } else if (id == R.id.drawer_cart) {
+            openCart();
+
+        } else if (id == R.id.drawer_map) {
+            openProvidersMap();
+
+        } else if (id == R.id.drawer_profile) {
+            if (isGuest) showLoginRequiredDialog("view your profile");
+            else {
+                showProfile();
+                binding.bottomNav.setSelectedItemId(R.id.nav_profile);
+            }
+
+        } else if (id == R.id.drawer_settings) {
+            openSettings();
+
+        } else if (id == R.id.drawer_logout) {
+            logout();
+
+        } else if (id == R.id.drawer_login) {
+            startActivity(new Intent(this, LoginActivity.class));
+
+        } else if (id == R.id.drawer_help) {
+            startActivity(new Intent(this, HelpActivity.class));
+        }
+
         suppressBottomNav = false;
         binding.drawerLayout.closeDrawer(GravityCompat.START);
         return true;

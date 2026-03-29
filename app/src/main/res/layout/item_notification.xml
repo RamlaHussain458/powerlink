@@ -1,14 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-    item_notification.xml
-    Single row in the notifications RecyclerView.
 
-    Layout:
-      [icon] | title (bold)           | timestamp
-             | message (2 lines max)
-
-    Unread rows get bg_notification_unread background (set programmatically).
--->
 <androidx.cardview.widget.CardView
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -27,7 +18,6 @@
         android:padding="12dp"
         android:gravity="center_vertical">
 
-        <!-- Type icon -->
         <ImageView
             android:id="@+id/ivNotifIcon"
             android:layout_width="36dp"
@@ -35,7 +25,6 @@
             android:layout_marginEnd="12dp"
             android:contentDescription="Notification icon"/>
 
-        <!-- Text block -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"

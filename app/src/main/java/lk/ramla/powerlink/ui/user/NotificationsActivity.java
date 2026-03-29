@@ -26,28 +26,18 @@ import lk.ramla.powerlink.adapter.NotificationAdapter;
 import lk.ramla.powerlink.model.AppNotification;
 import lk.ramla.powerlink.repository.NotificationRepository;
 
-/**
- * NotificationsActivity — Instagram-style grouped notifications with Clear All.
- *
- * Notifications are grouped by time bucket (Today / Yesterday / This Week / Earlier)
- * via NotificationAdapter.submitGrouped().
- *
- * The Toolbar overflow menu has a single "Clear All" item that deletes all
- * notifications from Firestore after a confirmation dialog.
- */
+
 public class NotificationsActivity extends AppCompatActivity {
 
-    private RecyclerView        rvNotifications;
-    private View                layoutEmpty;
-    private ProgressBar         progressBar;
+    private RecyclerView rvNotifications;
+    private View layoutEmpty;
+    private ProgressBar progressBar;
     private NotificationAdapter adapter;
     private NotificationRepository repo;
-    private ListenerRegistration   listenerReg;
-    private String                 uid;
+    private ListenerRegistration listenerReg;
+    private String uid;
 
-    /** Guards against showing Clear All before data arrives. */
     private boolean firstLoadDone = false;
-    /** Current list — kept so we can check isEmpty() for menu visibility. */
     private List<AppNotification> currentList = new ArrayList<>();
 
     @Override
@@ -63,34 +53,34 @@ public class NotificationsActivity extends AppCompatActivity {
         }
 
         rvNotifications = findViewById(R.id.rvNotifications);
-        layoutEmpty     = findViewById(R.id.layout_empty_notifications);
-        progressBar     = findViewById(R.id.progressBarNotifications);
+        layoutEmpty = findViewById(R.id.layout_empty_notifications);
+        progressBar = findViewById(R.id.progressBarNotifications);
 
-        repo    = new NotificationRepository();
+        repo = new NotificationRepository();
         adapter = new NotificationAdapter();
 
         rvNotifications.setLayoutManager(new LinearLayoutManager(this));
         rvNotifications.setAdapter(adapter);
 
-        // Hide empty state while loading
         if (layoutEmpty != null) layoutEmpty.setVisibility(View.GONE);
         if (progressBar != null) progressBar.setVisibility(View.VISIBLE);
 
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
-        if (user == null) { finish(); return; }
+        if (user == null) {
+            finish();
+            return;
+        }
         uid = user.getUid();
 
         startListening();
     }
 
-    // ── Options menu — "Clear All" ─────────────────────────────────────────
 
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
-        // Only show Clear All when there are notifications
         if (firstLoadDone && !currentList.isEmpty()) {
             menu.add(Menu.NONE, R.id.menu_clear_all, Menu.NONE, "Clear All")
-                .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
+                    .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
         }
         return true;
     }
@@ -115,7 +105,7 @@ public class NotificationsActivity extends AppCompatActivity {
     }
 
     private void deleteAllNotifications() {
-        if (listenerReg != null) listenerReg.remove(); // stop updates during delete
+        if (listenerReg != null) listenerReg.remove();
 
         com.google.firebase.firestore.FirebaseFirestore.getInstance()
                 .collection("users").document(uid)
@@ -128,13 +118,11 @@ public class NotificationsActivity extends AppCompatActivity {
                         batch.delete(doc.getReference());
                     }
                     batch.commit().addOnCompleteListener(task -> {
-                        // Resume listening — snapshot will be empty, showing empty state
                         startListening();
                     });
                 });
     }
 
-    // ── Real-time listener ────────────────────────────────────────────────
 
     private void startListening() {
         listenerReg = repo.getNotificationsQuery(uid)
@@ -160,7 +148,7 @@ public class NotificationsActivity extends AppCompatActivity {
                     if (!firstLoadDone) {
                         firstLoadDone = true;
                         repo.markAllRead(uid);
-                        invalidateOptionsMenu(); // show/hide Clear All
+                        invalidateOptionsMenu();
                     } else {
                         invalidateOptionsMenu();
                     }

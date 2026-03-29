@@ -1,11 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-    fragment_provider_equipment.xml
-    Title is shown in the shared AppBar/Toolbar (set by Activity on tab switch).
-    No duplicate title header inside the fragment itself.
-    FAB is a direct child of CoordinatorLayout to get correct circular shadow.
-    useCompatPadding="false" removes the rectangular shadow artefact in light mode.
--->
+
 <androidx.coordinatorlayout.widget.CoordinatorLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -69,10 +63,6 @@
         android:paddingBottom="88dp"
         android:clipToPadding="false"/>
 
-    <!--
-        Direct CoordinatorLayout child = proper circular shadow, no rectangle artefact.
-        useCompatPadding="false" is critical to remove the extra shadow box in light mode.
-    -->
     <com.google.android.material.floatingactionbutton.FloatingActionButton
         android:id="@+id/btn_add"
         android:layout_width="wrap_content"

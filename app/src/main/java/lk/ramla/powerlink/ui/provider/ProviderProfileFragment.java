@@ -6,7 +6,8 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Toast;
+
+import lk.ramla.powerlink.utils.PLToast;
 
 import androidx.activity.result.ActivityResult;
 import androidx.activity.result.ActivityResultLauncher;
@@ -29,14 +30,6 @@ import lk.ramla.powerlink.ui.map.LocationPickerActivity;
 import lk.ramla.powerlink.viewmodel.AuthViewModel;
 import lk.ramla.powerlink.viewmodel.ProviderViewModel;
 
-/**
- * ProviderProfileFragment — updated to load and save the new
- * "phone" field added to fragment_provider_profile.xml.
- *
- * The phone is stored in the providers/{uid} Firestore document (field: "phone").
- * It is shown masked on ProviderDetailActivity to users who haven't booked yet,
- * and is fetched live by BookingAdapter for confirmed/delivered bookings.
- */
 public class ProviderProfileFragment extends Fragment {
 
     private FragmentProviderProfileBinding binding;
@@ -49,7 +42,6 @@ public class ProviderProfileFragment extends Fragment {
     private double pickedLng = 0.0;
     private String pickedAddress = "";
 
-    // ── Image picker ──────────────────────────────────────────────────────
     private final ActivityResultLauncher<String> imagePickerLauncher =
             registerForActivityResult(new ActivityResultContracts.GetContent(), uri -> {
                 if (uri != null) {
@@ -60,15 +52,14 @@ public class ProviderProfileFragment extends Fragment {
                 }
             });
 
-    // ── Location picker ───────────────────────────────────────────────────
     private final ActivityResultLauncher<Intent> locationPickerLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(),
                     (ActivityResult result) -> {
                         if (result.getResultCode() == android.app.Activity.RESULT_OK
                                 && result.getData() != null) {
                             Intent data = result.getData();
-                            pickedLat     = data.getDoubleExtra(LocationPickerActivity.EXTRA_LATITUDE, 0.0);
-                            pickedLng     = data.getDoubleExtra(LocationPickerActivity.EXTRA_LONGITUDE, 0.0);
+                            pickedLat = data.getDoubleExtra(LocationPickerActivity.EXTRA_LATITUDE, 0.0);
+                            pickedLng = data.getDoubleExtra(LocationPickerActivity.EXTRA_LONGITUDE, 0.0);
                             pickedAddress = data.getStringExtra(LocationPickerActivity.EXTRA_ADDRESS);
                             if (pickedAddress == null) pickedAddress = "";
 
@@ -81,7 +72,6 @@ public class ProviderProfileFragment extends Fragment {
                         }
                     });
 
-    // ── Lifecycle ─────────────────────────────────────────────────────────
 
     @Nullable
     @Override
@@ -94,9 +84,9 @@ public class ProviderProfileFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-        authViewModel     = new ViewModelProvider(requireActivity()).get(AuthViewModel.class);
+        authViewModel = new ViewModelProvider(requireActivity()).get(AuthViewModel.class);
         providerViewModel = new ViewModelProvider(this).get(ProviderViewModel.class);
-        providerId        = authViewModel.getCurrentUser().getUid();
+        providerId = authViewModel.getCurrentUser().getUid();
 
         binding.ivProfile.setOnClickListener(v -> imagePickerLauncher.launch("image/*"));
 
@@ -109,14 +99,12 @@ public class ProviderProfileFragment extends Fragment {
             locationPickerLauncher.launch(intent);
         });
 
-        // ── Load existing provider data ────────────────────────────────
         providerViewModel.loadProviderById(providerId);
         providerViewModel.providerDetail.observe(getViewLifecycleOwner(), resource -> {
             if (resource.isSuccess() && resource.data != null) {
                 binding.etName.setText(resource.data.getName());
                 binding.etBusinessName.setText(resource.data.getBusinessName());
 
-                // Phone — new field
                 if (resource.data.getPhone() != null) {
                     binding.etPhone.setText(resource.data.getPhone());
                 }
@@ -127,8 +115,8 @@ public class ProviderProfileFragment extends Fragment {
                 binding.tvEmail.setText(resource.data.getEmail());
 
                 if (pickedLat == 0.0 && pickedLng == 0.0) {
-                    pickedLat     = resource.data.getLatitude();
-                    pickedLng     = resource.data.getLongitude();
+                    pickedLat = resource.data.getLatitude();
+                    pickedLng = resource.data.getLongitude();
                     pickedAddress = addr != null ? addr : "";
                     if (pickedLat != 0.0 || pickedLng != 0.0) {
                         binding.tvLocationCoords.setVisibility(View.VISIBLE);
@@ -147,17 +135,14 @@ public class ProviderProfileFragment extends Fragment {
             }
         });
 
-        // ── Save ───────────────────────────────────────────────────────
         binding.btnSave.setOnClickListener(v -> {
-            String name  = binding.etName.getText().toString().trim();
-            String biz   = binding.etBusinessName.getText().toString().trim();
-            String loc   = binding.etLocation.getText().toString().trim();
+            String name = binding.etName.getText().toString().trim();
+            String biz = binding.etBusinessName.getText().toString().trim();
+            String loc = binding.etLocation.getText().toString().trim();
             String phone = binding.etPhone.getText().toString().trim();
 
-            // Save text profile fields via existing ViewModel
             providerViewModel.updateProfile(providerId, name, biz, loc, selectedImageUri);
 
-            // Save phone number directly — lightweight Firestore update
             if (!phone.isEmpty()) {
                 Map<String, Object> phoneUpdate = new HashMap<>();
                 phoneUpdate.put("phone", phone);
@@ -165,11 +150,9 @@ public class ProviderProfileFragment extends Fragment {
                         .collection("providers").document(providerId)
                         .update(phoneUpdate)
                         .addOnFailureListener(e ->
-                                Toast.makeText(requireContext(),
-                                        "Phone save failed", Toast.LENGTH_SHORT).show());
+                                PLToast.show(requireContext(), "Phone save failed", PLToast.SHORT));
             }
 
-            // Persist lat/lng if the provider set a location this session
             if (pickedLat != 0.0 || pickedLng != 0.0) {
                 providerViewModel.updateLocation(providerId, pickedLat, pickedLng,
                         pickedAddress.isEmpty() ? loc : pickedAddress);
@@ -179,19 +162,17 @@ public class ProviderProfileFragment extends Fragment {
         providerViewModel.updateResult.observe(getViewLifecycleOwner(), resource -> {
             if (resource.isSuccess()) {
                 selectedImageUri = null;
-                Toast.makeText(requireContext(), "Profile updated!", Toast.LENGTH_SHORT).show();
+                PLToast.show(requireContext(), "Profile updated!", PLToast.SHORT);
                 authViewModel.fetchProviderData(providerId);
                 providerViewModel.loadProviderById(providerId);
             } else if (resource.isError()) {
-                Toast.makeText(requireContext(),
-                        "Update failed: " + resource.message, Toast.LENGTH_SHORT).show();
+                PLToast.show(requireContext(), "Update failed: " + resource.message, PLToast.SHORT);
             }
         });
 
         providerViewModel.locationUpdateResult.observe(getViewLifecycleOwner(), resource -> {
             if (resource.isError()) {
-                Toast.makeText(requireContext(),
-                        "Location save failed: " + resource.message, Toast.LENGTH_SHORT).show();
+                PLToast.show(requireContext(), "Location save failed: " + resource.message, PLToast.SHORT);
             }
         });
 

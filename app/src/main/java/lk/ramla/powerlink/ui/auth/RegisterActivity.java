@@ -2,7 +2,8 @@ package lk.ramla.powerlink.ui.auth;
 
 import android.os.Bundle;
 import android.view.View;
-import android.widget.Toast;
+
+import lk.ramla.powerlink.utils.PLToast;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.view.WindowCompat;
@@ -15,39 +16,25 @@ import lk.ramla.powerlink.viewmodel.AuthViewModel;
 
 public class RegisterActivity extends AppCompatActivity {
 
-    // ── Validation patterns ───────────────────────────────────────────────────
 
-    // RFC 5322 simplified — covers all realistic email formats
     private static final Pattern EMAIL_PATTERN = Pattern.compile(
             "^[a-zA-Z0-9._%+\\-]+@[a-zA-Z0-9.\\-]+\\.[a-zA-Z]{2,}$"
     );
 
-    // Sri Lanka mobile numbers:
-    //   • Local format : 07X XXXXXXX  (10 digits, starts with 07)
-    //   • Intl format  : +947X XXXXXXX or 00947X XXXXXXX
-    // Also accepts generic 7-15 digit numbers (landlines, foreign) as a fallback
     private static final Pattern SL_PHONE_PATTERN = Pattern.compile(
             "^(\\+94|0094)?0?7[0-9]{8}$|^[0-9]{7,15}$"
     );
 
-    // Password rules:
-    //   • At least 8 characters (stronger than Firebase's 6-char minimum)
-    //   • At least one uppercase letter
-    //   • At least one lowercase letter
-    //   • At least one digit
-    //   • At least one special character
-    private static final Pattern PASSWORD_UPPERCASE   = Pattern.compile(".*[A-Z].*");
-    private static final Pattern PASSWORD_LOWERCASE   = Pattern.compile(".*[a-z].*");
-    private static final Pattern PASSWORD_DIGIT       = Pattern.compile(".*[0-9].*");
-    private static final Pattern PASSWORD_SPECIAL     = Pattern.compile(".*[^a-zA-Z0-9].*");
-    private static final int     PASSWORD_MIN_LENGTH  = 8;
+    private static final Pattern PASSWORD_UPPERCASE = Pattern.compile(".*[A-Z].*");
+    private static final Pattern PASSWORD_LOWERCASE = Pattern.compile(".*[a-z].*");
+    private static final Pattern PASSWORD_DIGIT = Pattern.compile(".*[0-9].*");
+    private static final Pattern PASSWORD_SPECIAL = Pattern.compile(".*[^a-zA-Z0-9].*");
+    private static final int PASSWORD_MIN_LENGTH = 8;
 
-    // Name: letters (including accented), spaces, hyphens, apostrophes — min 2 chars
     private static final Pattern NAME_PATTERN = Pattern.compile(
             "^[\\p{L}\\s'\\-]{2,}$"
     );
 
-    // Business name: letters, digits, spaces and common punctuation — min 2 chars
     private static final Pattern BUSINESS_NAME_PATTERN = Pattern.compile(
             "^[\\p{L}0-9\\s'&.,()\\-]{2,}$"
     );
@@ -68,7 +55,6 @@ public class RegisterActivity extends AppCompatActivity {
     }
 
     private void setupClickListeners() {
-        // Clear field errors as the user types — gives instant positive feedback
         binding.etName.addTextChangedListener(new SimpleTextWatcher(() ->
                 binding.tilName.setError(null)));
         binding.etEmail.addTextChangedListener(new SimpleTextWatcher(() ->
@@ -81,12 +67,12 @@ public class RegisterActivity extends AppCompatActivity {
                 binding.tilBusinessName.setError(null)));
 
         binding.btnRegister.setOnClickListener(v -> {
-            String  name         = binding.etName.getText().toString().trim();
-            String  email        = binding.etEmail.getText().toString().trim();
-            String  phone        = binding.etPhone.getText().toString().trim();
-            String  password     = binding.etPassword.getText().toString(); // do NOT trim passwords
-            boolean isProvider   = binding.rgRole.getCheckedRadioButtonId() == binding.rbProvider.getId();
-            String  businessName = binding.etBusinessName.getText().toString().trim();
+            String name = binding.etName.getText().toString().trim();
+            String email = binding.etEmail.getText().toString().trim();
+            String phone = binding.etPhone.getText().toString().trim();
+            String password = binding.etPassword.getText().toString(); // do NOT trim passwords
+            boolean isProvider = binding.rgRole.getCheckedRadioButtonId() == binding.rbProvider.getId();
+            String businessName = binding.etBusinessName.getText().toString().trim();
 
             if (!validateInputs(name, email, phone, password, isProvider, businessName)) return;
 
@@ -117,28 +103,22 @@ public class RegisterActivity extends AppCompatActivity {
             if (resource.isSuccess()) {
                 String role = resource.data;
                 if ("provider".equals(role)) {
-                    Toast.makeText(this,
-                            "Registration successful! Your account is pending approval.",
-                            Toast.LENGTH_LONG).show();
+                    PLToast.show(this, "Registration successful! Your account is pending approval.", PLToast.LONG);
                 } else {
-                    Toast.makeText(this,
-                            "Registration successful! Please sign in.",
-                            Toast.LENGTH_LONG).show();
+                    PLToast.show(this, "Registration successful! Please sign in.", PLToast.LONG);
                 }
                 finish();
             } else if (resource.isError()) {
-                Toast.makeText(this, resource.message, Toast.LENGTH_LONG).show();
+                PLToast.show(this, resource.message, PLToast.LONG);
             }
         });
     }
 
-    // ── Validation ────────────────────────────────────────────────────────────
 
     private boolean validateInputs(String name, String email, String phone,
                                    String password, boolean isProvider, String businessName) {
         boolean valid = true;
 
-        // ── Full Name ──────────────────────────────────────────────────────────
         if (name.isEmpty()) {
             binding.tilName.setError("Name is required");
             valid = false;
@@ -152,7 +132,7 @@ public class RegisterActivity extends AppCompatActivity {
             binding.tilName.setError(null);
         }
 
-        // ── Email ──────────────────────────────────────────────────────────────
+
         if (email.isEmpty()) {
             binding.tilEmail.setError("Email is required");
             valid = false;
@@ -163,9 +143,6 @@ public class RegisterActivity extends AppCompatActivity {
             binding.tilEmail.setError(null);
         }
 
-        // ── Phone ──────────────────────────────────────────────────────────────
-        // Strip spaces, dashes and parentheses before testing so users can type
-        // naturally (e.g. "071 234 5678" or "+94-71-234-5678")
         String rawPhone = phone.replaceAll("[\\s\\-()]", "");
         if (rawPhone.isEmpty()) {
             binding.tilPhone.setError("Phone number is required");
@@ -177,7 +154,7 @@ public class RegisterActivity extends AppCompatActivity {
             binding.tilPhone.setError(null);
         }
 
-        // ── Password ───────────────────────────────────────────────────────────
+
         if (password.isEmpty()) {
             binding.tilPassword.setError("Password is required");
             valid = false;
@@ -200,7 +177,6 @@ public class RegisterActivity extends AppCompatActivity {
             binding.tilPassword.setError(null);
         }
 
-        // ── Business Name (Provider only) ─────────────────────────────────────
         if (isProvider) {
             if (businessName.isEmpty()) {
                 binding.tilBusinessName.setError("Business name is required for providers");
@@ -224,13 +200,25 @@ public class RegisterActivity extends AppCompatActivity {
         binding.btnRegister.setEnabled(!loading);
     }
 
-    // ── Tiny helper — inline TextWatcher that only implements afterTextChanged ──
 
     private static class SimpleTextWatcher implements android.text.TextWatcher {
         private final Runnable action;
-        SimpleTextWatcher(Runnable action) { this.action = action; }
-        @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-        @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
-        @Override public void afterTextChanged(android.text.Editable s) { action.run(); }
+
+        SimpleTextWatcher(Runnable action) {
+            this.action = action;
+        }
+
+        @Override
+        public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+        }
+
+        @Override
+        public void onTextChanged(CharSequence s, int start, int before, int count) {
+        }
+
+        @Override
+        public void afterTextChanged(android.text.Editable s) {
+            action.run();
+        }
     }
 }

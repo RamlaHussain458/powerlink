@@ -11,18 +11,7 @@ import lk.ramla.powerlink.viewmodel.BookingViewModel;
 import lk.ramla.powerlink.viewmodel.EquipmentViewModel;
 import lk.ramla.powerlink.viewmodel.ProviderViewModel;
 
-/**
- * Fix #11: ViewModelFactory was defined but never used — all activities were calling
- * new ViewModelProvider(this).get(...) which uses the default factory. Since all ViewModels
- * extend AndroidViewModel, the default factory actually works fine. However, having an
- * explicit factory is the correct pattern for future-proofing (e.g. injecting repositories).
- *
- * This factory is now used via ViewModelFactory.forActivity(activity) or
- * ViewModelFactory.forFragment(fragment) helper methods.
- *
- * Note: the previous singleton pattern on the factory itself was wrong — the factory
- * is stateless per-creation and should not be cached as a singleton.
- */
+
 public class ViewModelFactory implements ViewModelProvider.Factory {
 
     private final Application application;
@@ -46,12 +35,10 @@ public class ViewModelFactory implements ViewModelProvider.Factory {
         throw new IllegalArgumentException("Unknown ViewModel class: " + modelClass.getName());
     }
 
-    /** Convenience: obtain factory from any Activity. */
     public static ViewModelFactory from(@NonNull android.app.Activity activity) {
         return new ViewModelFactory((Application) activity.getApplicationContext());
     }
 
-    /** Convenience: obtain factory from any Fragment. */
     public static ViewModelFactory from(@NonNull androidx.fragment.app.Fragment fragment) {
         return new ViewModelFactory((Application) fragment.requireActivity().getApplicationContext());
     }

@@ -1,14 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-    activity_cart.xml — Redesigned cart screen.
 
-    Design goals:
-    • Consistent with the rest of the app (surfaceContainerHigh cards, primary #226487)
-    • Empty state with illustration + CTA button
-    • Sticky footer (total + checkout) properly clear of system nav bar
-    • All icons theme-aware so both light & dark modes look correct
-    • fitsSystemWindows on root + AppBarLayout to avoid status-bar collision
--->
 <androidx.coordinatorlayout.widget.CoordinatorLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -17,7 +8,6 @@
     android:fitsSystemWindows="true"
     android:background="@color/md_theme_background">
 
-    <!-- ── AppBar ─────────────────────────────────────────────────────────── -->
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -35,14 +25,12 @@
             app:navigationIconTint="@color/md_theme_onPrimary"/>
     </com.google.android.material.appbar.AppBarLayout>
 
-    <!-- ── Main content ──────────────────────────────────────────────────── -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
         app:layout_behavior="@string/appbar_scrolling_view_behavior">
 
-        <!-- ── EMPTY STATE ─────────────────────────────────────────────── -->
         <LinearLayout
             android:id="@+id/layout_empty_cart"
             android:layout_width="match_parent"
@@ -53,7 +41,6 @@
             android:padding="32dp"
             android:visibility="gone">
 
-            <!-- Illustration -->
             <ImageView
                 android:layout_width="100dp"
                 android:layout_height="100dp"
@@ -83,7 +70,6 @@
                 android:lineSpacingMultiplier="1.4"
                 android:layout_marginBottom="32dp"/>
 
-            <!-- CTA: Browse Equipment -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_browse"
                 android:layout_width="wrap_content"
@@ -97,7 +83,6 @@
                 app:iconPadding="8dp"/>
         </LinearLayout>
 
-        <!-- ── CART ITEMS (RecyclerView) ───────────────────────────────── -->
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rv_cart"
             android:layout_width="match_parent"
@@ -108,7 +93,6 @@
             android:paddingBottom="8dp"
             android:visibility="gone"/>
 
-        <!-- ── STICKY FOOTER: total + checkout ─────────────────────────── -->
         <LinearLayout
             android:id="@+id/layout_cart_footer"
             android:layout_width="match_parent"
@@ -118,13 +102,11 @@
             android:elevation="12dp"
             android:visibility="gone">
 
-            <!-- Top divider -->
             <View
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
                 android:background="@color/md_theme_outlineVariant"/>
 
-            <!-- Subtotal row -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -149,7 +131,6 @@
                     android:textColor="@color/md_theme_onSurface"/>
             </LinearLayout>
 
-            <!-- Delivery charge row (hidden when free) -->
             <LinearLayout
                 android:id="@+id/layout_delivery_charge"
                 android:layout_width="match_parent"
@@ -176,7 +157,6 @@
                     android:textColor="#E65100"/>
             </LinearLayout>
 
-            <!-- Divider -->
             <View
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
@@ -184,7 +164,6 @@
                 android:layout_marginTop="8dp"
                 android:background="@color/md_theme_outlineVariant"/>
 
-            <!-- Total row -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -210,7 +189,6 @@
                     android:textColor="@color/md_theme_primary"/>
             </LinearLayout>
 
-            <!-- Checkout button -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_checkout"
                 android:layout_width="match_parent"

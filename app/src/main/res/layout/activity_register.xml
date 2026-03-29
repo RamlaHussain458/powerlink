@@ -1,10 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-    activity_register.xml
-    Root is a ScrollView so the ENTIRE screen (hero + form) scrolls together.
-    FIX: Hero section changed from fixed 230dp to wrap_content with minHeight
-    so the subtitle text is never clipped on any screen size.
--->
+
 <ScrollView
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -19,9 +14,7 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-        <!-- ── Hero gradient section ── -->
-        <!-- FIX: was android:layout_height="230dp" — now wrap_content + minHeight
-             so text is never cut off regardless of font scale or screen density -->
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -62,7 +55,6 @@
 
         </LinearLayout>
 
-        <!-- ── Form area — NO negative margins, card simply starts here ── -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -71,7 +63,6 @@
             android:paddingTop="20dp"
             android:paddingBottom="36dp">
 
-            <!-- Details card -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -95,7 +86,6 @@
                         android:textColor="@color/md_theme_onSurface"
                         android:layout_marginBottom="20dp"/>
 
-                    <!-- Full Name -->
                     <com.google.android.material.textfield.TextInputLayout
                         android:id="@+id/til_name"
                         style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
@@ -117,7 +107,6 @@
                             android:imeOptions="actionNext"/>
                     </com.google.android.material.textfield.TextInputLayout>
 
-                    <!-- Email -->
                     <com.google.android.material.textfield.TextInputLayout
                         android:id="@+id/til_email"
                         style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
@@ -140,7 +129,6 @@
                             android:imeOptions="actionNext"/>
                     </com.google.android.material.textfield.TextInputLayout>
 
-                    <!-- Phone -->
                     <com.google.android.material.textfield.TextInputLayout
                         android:id="@+id/til_phone"
                         style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
@@ -163,7 +151,6 @@
                             android:imeOptions="actionNext"/>
                     </com.google.android.material.textfield.TextInputLayout>
 
-                    <!-- Business Name (hidden by default, shown by Java for Provider) -->
                     <com.google.android.material.textfield.TextInputLayout
                         android:id="@+id/til_business_name"
                         style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
@@ -186,7 +173,6 @@
                             android:imeOptions="actionNext"/>
                     </com.google.android.material.textfield.TextInputLayout>
 
-                    <!-- Password -->
                     <com.google.android.material.textfield.TextInputLayout
                         android:id="@+id/til_password"
                         style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
@@ -213,7 +199,6 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Role selection card -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -269,7 +254,6 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Error text -->
             <TextView
                 android:id="@+id/tv_error"
                 android:layout_width="match_parent"
@@ -279,7 +263,6 @@
                 android:visibility="gone"
                 android:layout_marginBottom="8dp"/>
 
-            <!-- Register Button -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_register"
                 android:layout_width="match_parent"
@@ -290,7 +273,6 @@
                 android:backgroundTint="@color/md_theme_primary"
                 app:cornerRadius="16dp"/>
 
-            <!-- Progress Bar -->
             <ProgressBar
                 android:id="@+id/progress_bar"
                 android:layout_width="wrap_content"
@@ -299,7 +281,6 @@
                 android:layout_gravity="center"
                 android:layout_marginTop="14dp"/>
 
-            <!-- Login link -->
             <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"

@@ -8,7 +8,8 @@ import android.os.Bundle;
 import android.text.InputType;
 import android.widget.EditText;
 import android.widget.LinearLayout;
-import android.widget.Toast;
+
+import lk.ramla.powerlink.utils.PLToast;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
@@ -26,28 +27,16 @@ import lk.ramla.powerlink.viewmodel.AuthViewModel;
 
 import android.content.Intent;
 
-/**
- * SettingsActivity — fully functional
- * ─────────────────────────────────────
- * • Dark Mode toggle  — applies AppCompatDelegate night mode and persists via SharedPreferences
- * • Booking Alerts    — persisted flag (used by notification service)
- * • Promo Messages    — persisted flag
- * • Change Password   — re-authenticates then updates via FirebaseAuth
- * • Edit Profile      — navigates to the Profile tab on the calling dashboard
- * • Privacy Policy    — opens an in-app dialog with placeholder text
- * • App Version       — read from PackageManager at runtime
- * • Delete Account    — confirms, deletes Firestore doc + auth user
- */
 public class SettingsActivity extends AppCompatActivity {
 
-    private static final String PREFS_NAME         = "powerlink_settings";
-    private static final String KEY_DARK_MODE       = "dark_mode";
-    private static final String KEY_BOOKING_ALERTS  = "booking_alerts";
-    private static final String KEY_PROMO_MESSAGES  = "promo_messages";
+    private static final String PREFS_NAME = "powerlink_settings";
+    private static final String KEY_DARK_MODE = "dark_mode";
+    private static final String KEY_BOOKING_ALERTS = "booking_alerts";
+    private static final String KEY_PROMO_MESSAGES = "promo_messages";
 
     private ActivitySettingsBinding binding;
-    private SharedPreferences       prefs;
-    private AuthViewModel           authViewModel;
+    private SharedPreferences prefs;
+    private AuthViewModel authViewModel;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -62,7 +51,7 @@ public class SettingsActivity extends AppCompatActivity {
             getSupportActionBar().setDisplayHomeAsUpEnabled(true);
         }
 
-        prefs         = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
         authViewModel = new ViewModelProvider(this).get(AuthViewModel.class);
 
         restorePrefs();
@@ -70,7 +59,6 @@ public class SettingsActivity extends AppCompatActivity {
         setupListeners();
     }
 
-    // ── Restore persisted preferences ────────────────────────────────────
 
     private void restorePrefs() {
         binding.switchDarkMode.setChecked(prefs.getBoolean(KEY_DARK_MODE, false));
@@ -87,11 +75,9 @@ public class SettingsActivity extends AppCompatActivity {
         }
     }
 
-    // ── Listeners ─────────────────────────────────────────────────────────
 
     private void setupListeners() {
 
-        // Dark Mode
         binding.switchDarkMode.setOnCheckedChangeListener((btn, checked) -> {
             prefs.edit().putBoolean(KEY_DARK_MODE, checked).apply();
             AppCompatDelegate.setDefaultNightMode(
@@ -99,42 +85,30 @@ public class SettingsActivity extends AppCompatActivity {
                             : AppCompatDelegate.MODE_NIGHT_NO);
         });
 
-        // Booking Alerts
         binding.switchBookingAlerts.setOnCheckedChangeListener((btn, checked) -> {
             prefs.edit().putBoolean(KEY_BOOKING_ALERTS, checked).apply();
-            Toast.makeText(this,
-                    checked ? "Booking alerts enabled" : "Booking alerts disabled",
-                    Toast.LENGTH_SHORT).show();
+            PLToast.show(this, checked ? "Booking alerts enabled" : "Booking alerts disabled", PLToast.SHORT);
         });
 
-        // Promo Messages
         binding.switchPromo.setOnCheckedChangeListener((btn, checked) -> {
             prefs.edit().putBoolean(KEY_PROMO_MESSAGES, checked).apply();
-            Toast.makeText(this,
-                    checked ? "Promotional messages enabled" : "Promotional messages disabled",
-                    Toast.LENGTH_SHORT).show();
+            PLToast.show(this, checked ? "Promotional messages enabled" : "Promotional messages disabled", PLToast.SHORT);
         });
 
-        // Change Password
         binding.rowChangePassword.setOnClickListener(v -> showChangePasswordDialog());
 
-        // Edit Profile — finish and let the back stack return to dashboard
         binding.rowEditProfile.setOnClickListener(v -> {
-            // Signal to dashboard to open profile tab
             Intent result = new Intent();
             result.putExtra("open_profile", true);
             setResult(RESULT_OK, result);
             finish();
         });
 
-        // Privacy Policy
         binding.rowPrivacy.setOnClickListener(v -> showPrivacyPolicy());
 
-        // Delete Account
         binding.btnDeleteAccount.setOnClickListener(v -> confirmDeleteAccount());
     }
 
-    // ── Change Password ───────────────────────────────────────────────────
 
     private void showChangePasswordDialog() {
         LinearLayout layout = new LinearLayout(this);
@@ -142,9 +116,9 @@ public class SettingsActivity extends AppCompatActivity {
         int dp16 = (int) (16 * getResources().getDisplayMetrics().density);
         layout.setPadding(dp16 * 2, dp16, dp16 * 2, 0);
 
-        EditText etCurrentPwd  = new EditText(this);
-        EditText etNewPwd      = new EditText(this);
-        EditText etConfirmPwd  = new EditText(this);
+        EditText etCurrentPwd = new EditText(this);
+        EditText etNewPwd = new EditText(this);
+        EditText etConfirmPwd = new EditText(this);
 
         etCurrentPwd.setHint("Current password");
         etNewPwd.setHint("New password (min 6 chars)");
@@ -164,19 +138,19 @@ public class SettingsActivity extends AppCompatActivity {
                 .setView(layout)
                 .setPositiveButton("Update", (dialog, which) -> {
                     String current = etCurrentPwd.getText().toString().trim();
-                    String newPwd  = etNewPwd.getText().toString().trim();
+                    String newPwd = etNewPwd.getText().toString().trim();
                     String confirm = etConfirmPwd.getText().toString().trim();
 
                     if (current.isEmpty() || newPwd.isEmpty() || confirm.isEmpty()) {
-                        Toast.makeText(this, "All fields are required", Toast.LENGTH_SHORT).show();
+                        PLToast.show(this, "All fields are required", PLToast.SHORT);
                         return;
                     }
                     if (!newPwd.equals(confirm)) {
-                        Toast.makeText(this, "Passwords don't match", Toast.LENGTH_SHORT).show();
+                        PLToast.show(this, "Passwords don't match", PLToast.SHORT);
                         return;
                     }
                     if (newPwd.length() < 6) {
-                        Toast.makeText(this, "Password must be at least 6 characters", Toast.LENGTH_SHORT).show();
+                        PLToast.show(this, "Password must be at least 6 characters", PLToast.SHORT);
                         return;
                     }
                     changePassword(current, newPwd);
@@ -188,21 +162,20 @@ public class SettingsActivity extends AppCompatActivity {
     private void changePassword(String currentPwd, String newPwd) {
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
         if (user == null || user.getEmail() == null) {
-            Toast.makeText(this, "Not signed in", Toast.LENGTH_SHORT).show();
+            PLToast.show(this, "Not signed in", PLToast.SHORT);
             return;
         }
         AuthCredential credential = EmailAuthProvider.getCredential(user.getEmail(), currentPwd);
         user.reauthenticate(credential)
                 .addOnSuccessListener(aVoid -> user.updatePassword(newPwd)
                         .addOnSuccessListener(v ->
-                                Toast.makeText(this, "Password updated successfully!", Toast.LENGTH_SHORT).show())
+                                PLToast.show(this, "Password updated successfully!", PLToast.SHORT))
                         .addOnFailureListener(e ->
-                                Toast.makeText(this, "Failed to update: " + e.getMessage(), Toast.LENGTH_LONG).show()))
+                                PLToast.show(this, "Failed to update: " + e.getMessage(), PLToast.LONG)))
                 .addOnFailureListener(e ->
-                        Toast.makeText(this, "Current password is incorrect", Toast.LENGTH_SHORT).show());
+                        PLToast.show(this, "Current password is incorrect", PLToast.SHORT));
     }
 
-    // ── Privacy Policy ────────────────────────────────────────────────────
 
     private void showPrivacyPolicy() {
         new AlertDialog.Builder(this)
@@ -220,7 +193,6 @@ public class SettingsActivity extends AppCompatActivity {
                 .show();
     }
 
-    // ── Delete Account ────────────────────────────────────────────────────
 
     private void confirmDeleteAccount() {
         new AlertDialog.Builder(this)
@@ -245,7 +217,7 @@ public class SettingsActivity extends AppCompatActivity {
                 .setPositiveButton("Confirm", (dialog, which) -> {
                     String pwd = etPwd.getText().toString().trim();
                     if (pwd.isEmpty()) {
-                        Toast.makeText(this, "Password required", Toast.LENGTH_SHORT).show();
+                        PLToast.show(this, "Password required", PLToast.SHORT);
                         return;
                     }
                     deleteAccount(pwd);
@@ -261,15 +233,15 @@ public class SettingsActivity extends AppCompatActivity {
         user.reauthenticate(credential)
                 .addOnSuccessListener(v -> user.delete()
                         .addOnSuccessListener(vv -> {
-                            Toast.makeText(this, "Account deleted.", Toast.LENGTH_SHORT).show();
+                            PLToast.show(this, "Account deleted.", PLToast.SHORT);
                             Intent intent = new Intent(this, LoginActivity.class);
                             intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
                             startActivity(intent);
                         })
                         .addOnFailureListener(e ->
-                                Toast.makeText(this, "Deletion failed: " + e.getMessage(), Toast.LENGTH_LONG).show()))
+                                PLToast.show(this, "Deletion failed: " + e.getMessage(), PLToast.LONG)))
                 .addOnFailureListener(e ->
-                        Toast.makeText(this, "Incorrect password", Toast.LENGTH_SHORT).show());
+                        PLToast.show(this, "Incorrect password", PLToast.SHORT));
     }
 
     @Override

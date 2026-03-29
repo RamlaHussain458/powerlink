@@ -74,7 +74,17 @@
             android:orientation="horizontal"
             android:gravity="center_vertical">
 
-            <!-- Toggle availability: eye / eye-off icon -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_edit"
+                style="@style/Widget.Material3.Button.IconButton"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:contentDescription="Edit equipment"
+                app:icon="@drawable/ic_edit"
+                app:iconSize="20dp"
+                app:iconTint="@color/md_theme_secondary"
+                app:cornerRadius="20dp"/>
+
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_toggle"
                 style="@style/Widget.Material3.Button.IconButton"
@@ -86,7 +96,6 @@
                 app:iconTint="@color/md_theme_primary"
                 app:cornerRadius="20dp"/>
 
-            <!-- Delete: trash icon -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_delete"
                 style="@style/Widget.Material3.Button.IconButton"

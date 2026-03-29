@@ -7,7 +7,6 @@
     android:background="@color/md_theme_background"
     android:fitsSystemWindows="true">
 
-    <!-- Toolbar -->
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -24,19 +23,6 @@
             app:navigationIconTint="@color/md_theme_onPrimary" />
     </com.google.android.material.appbar.AppBarLayout>
 
-    <!--
-        KEY FIX: android:isScrollContainer="true" tells the window manager that
-        this view can scroll, so adjustResize will shrink the available height
-        when the soft keyboard appears, allowing the user to scroll to hidden fields.
-        clipToPadding="false" + paddingBottom="96dp" ensures the Pay Now button
-        is always reachable above the keyboard / nav bar.
-    -->
-    <!--
-        android:id required so BookingCheckoutActivity can set bottom padding
-        dynamically via WindowInsetsCompat (keyboard height) at runtime.
-        android:clipToPadding="false" means the bottom padding scrolls with
-        content — the last item stays visible above the keyboard.
-    -->
     <androidx.core.widget.NestedScrollView
         android:id="@+id/nestedScrollView"
         android:layout_width="match_parent"
@@ -53,7 +39,6 @@
             android:orientation="vertical"
             android:padding="16dp">
 
-            <!-- Booking Summary Card -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -95,7 +80,6 @@
                         android:layout_marginTop="4dp"
                         android:text="Date: --" />
 
-                    <!-- Number of days stepper -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -148,7 +132,6 @@
                             app:cornerRadius="8dp"/>
                     </LinearLayout>
 
-                    <!-- Price breakdown -->
                     <TextView
                         android:id="@+id/tv_price_breakdown"
                         android:layout_width="wrap_content"
@@ -158,7 +141,6 @@
                         android:layout_marginTop="8dp"
                         android:text="LKR 0.00/day × 1 day = LKR 0.00" />
 
-                    <!-- Delivery charge row (hidden when free) -->
                     <TextView
                         android:id="@+id/tv_delivery_charge"
                         android:layout_width="wrap_content"
@@ -181,7 +163,6 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- ===== SHIPPING DETAILS SECTION ===== -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -349,7 +330,6 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- ===== BILLING DETAILS SECTION ===== -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/layout_billing"
                 android:layout_width="match_parent"
@@ -508,7 +488,6 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Pay Now button -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_pay_now"
                 android:layout_width="match_parent"

@@ -10,7 +10,8 @@ import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
 import android.widget.TextView;
-import android.widget.Toast;
+
+import lk.ramla.powerlink.utils.PLToast;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
@@ -25,25 +26,12 @@ import lk.ramla.powerlink.R;
 import lk.ramla.powerlink.repository.NotificationRepository;
 import lk.ramla.powerlink.service.SosManager;
 
-/**
- * SosActivity
- *
- * Triggered by accelerometer impact detection (via SosManager) or
- * manually by the user. Shows:
- *   • Low-battery warning banner when battery < LOW_BATTERY_THRESHOLD
- *   • Charging state
- *   • "Call Emergency Contact" button — dials the number stored in the
- *     user's Firestore profile under the field "emergencyContact"
- *   • "I'm OK" dismiss button
- *
- * The emergency contact is stored in the user doc (users/{uid}/emergencyContact),
- * not the provider's phone — this is personal SOS, not provider contact.
- */
+
 public class SosActivity extends AppCompatActivity {
 
-    private static final String TAG                  = "SosActivity";
-    private static final int    LOW_BATTERY_THRESHOLD = 20;
-    private static final int    CALL_PERMISSION_RC    = 101;
+    private static final String TAG = "SosActivity";
+    private static final int LOW_BATTERY_THRESHOLD = 20;
+    private static final int CALL_PERMISSION_RC = 101;
 
     public static final String EXTRA_BATTERY_PCT = "battery_pct";
 
@@ -51,11 +39,11 @@ public class SosActivity extends AppCompatActivity {
     private TextView tvBatteryValue;
     private TextView tvChargingState;
     private TextView tvEmergencyContact;
-    private Button   btnCall;
-    private Button   btnDismiss;
+    private Button btnCall;
+    private Button btnDismiss;
 
-    private String  emergencyPhone = null;
-    private int     batteryPct     = -1;
+    private String emergencyPhone = null;
+    private int batteryPct = -1;
     private SosManager sosManager;
 
     @Override
@@ -65,15 +53,15 @@ public class SosActivity extends AppCompatActivity {
 
         batteryPct = getIntent().getIntExtra(EXTRA_BATTERY_PCT, -1);
 
-        tvBatteryWarning   = findViewById(R.id.tvSosBatteryWarning);
-        tvBatteryValue     = findViewById(R.id.tvSosBatteryValue);
-        tvChargingState    = findViewById(R.id.tvSosChargingState);
+        tvBatteryWarning = findViewById(R.id.tvSosBatteryWarning);
+        tvBatteryValue = findViewById(R.id.tvSosBatteryValue);
+        tvChargingState = findViewById(R.id.tvSosChargingState);
         tvEmergencyContact = findViewById(R.id.tvSosEmergencyContact);
-        btnCall            = findViewById(R.id.btnSosCall);
-        btnDismiss         = findViewById(R.id.btnSosDismiss);
+        btnCall = findViewById(R.id.btnSosCall);
+        btnDismiss = findViewById(R.id.btnSosDismiss);
 
-        // SosManager gives us live battery + charging state
-        sosManager = new SosManager(this, (bPct) -> { /* no re-trigger inside SOS screen */ });
+        sosManager = new SosManager(this, (bPct) -> {
+        });
 
         bindBatteryUI();
         loadEmergencyContact();
@@ -81,20 +69,15 @@ public class SosActivity extends AppCompatActivity {
         btnCall.setOnClickListener(v -> dialEmergencyContact());
         btnDismiss.setOnClickListener(v -> finish());
 
-        // Save SOS event to notification history
         saveNotification();
     }
 
-    // ── Battery UI ────────────────────────────────────────────────────────
 
     private void bindBatteryUI() {
-        // Use the sticky battery-changed intent — this is always accurate regardless
-        // of whether the receiver has fired recently. BatteryManager.isCharging()
-        // can return stale data in some OEM ROMs; the sticky intent never lies.
+
         Intent batteryStatus = registerReceiver(null,
                 new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
 
-        // Live battery percentage
         int live = sosManager.readBatteryLevel();
         if (live >= 0) batteryPct = live;
 
@@ -111,7 +94,6 @@ public class SosActivity extends AppCompatActivity {
             tvBatteryWarning.setVisibility(View.GONE);
         }
 
-        // Derive charging state from the sticky intent (fixes "Not charging" bug)
         boolean charging = false;
         if (batteryStatus != null) {
             int status = batteryStatus.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
@@ -121,7 +103,6 @@ public class SosActivity extends AppCompatActivity {
         tvChargingState.setText(charging ? "🔋 Charging" : "🔋 Not charging");
     }
 
-    // ── Emergency Contact ─────────────────────────────────────────────────
 
     private void loadEmergencyContact() {
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
@@ -181,13 +162,10 @@ public class SosActivity extends AppCompatActivity {
                 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
             placeCall();
         } else {
-            Toast.makeText(this,
-                    "Phone call permission denied — dial manually",
-                    Toast.LENGTH_SHORT).show();
+            PLToast.show(this, "Phone call permission denied — dial manually", PLToast.SHORT);
         }
     }
 
-    // ── Notification history ──────────────────────────────────────────────
 
     private void saveNotification() {
         String msg = (batteryPct >= 0)

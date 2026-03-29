@@ -8,6 +8,7 @@ import androidx.lifecycle.MutableLiveData;
 
 import com.google.firebase.auth.AuthCredential;
 import com.google.firebase.auth.FirebaseUser;
+
 import lk.ramla.powerlink.model.Provider;
 import lk.ramla.powerlink.model.User;
 import lk.ramla.powerlink.repository.AuthRepository;
@@ -18,14 +19,12 @@ public class AuthViewModel extends AndroidViewModel {
 
     private final AuthRepository authRepository;
 
-    // Fix #1: Use SingleLiveEvent for all navigation-triggering results so stale
-    // values never re-fire when a new observer subscribes (e.g. on screen re-entry).
     public SingleLiveEvent<Resource<FirebaseUser>> loginResult = new SingleLiveEvent<>();
     public SingleLiveEvent<Resource<String>> registerResult = new SingleLiveEvent<>();
     public SingleLiveEvent<Resource<String>> googleSignInResult = new SingleLiveEvent<>();
     public SingleLiveEvent<Resource<String>> roleResult = new SingleLiveEvent<>();
 
-    // Non-navigation data can remain MutableLiveData — these are safe to replay.
+
     public MutableLiveData<Resource<User>> userData = new MutableLiveData<>();
     public MutableLiveData<Resource<Provider>> providerData = new MutableLiveData<>();
     public MutableLiveData<Resource<Boolean>> updateUserResult = new MutableLiveData<>();
@@ -80,7 +79,7 @@ public class AuthViewModel extends AndroidViewModel {
         authRepository.logout();
     }
 
-    /** Clears stale Firebase credentials before a fresh login attempt. */
+
     public void signOutSilently() {
         authRepository.signOutSilently();
     }

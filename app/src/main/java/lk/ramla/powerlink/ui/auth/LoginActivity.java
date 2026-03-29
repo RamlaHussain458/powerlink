@@ -4,7 +4,8 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.EditText;
-import android.widget.Toast;
+
+import lk.ramla.powerlink.utils.PLToast;
 
 import androidx.appcompat.app.AlertDialog;
 
@@ -33,12 +34,10 @@ import lk.ramla.powerlink.viewmodel.AuthViewModel;
 
 public class LoginActivity extends AppCompatActivity {
 
-    // RFC 5322 simplified — covers all realistic email formats
     private static final Pattern EMAIL_PATTERN = Pattern.compile(
             "^[a-zA-Z0-9._%+\\-]+@[a-zA-Z0-9.\\-]+\\.[a-zA-Z]{2,}$"
     );
 
-    // Minimum 6 chars — matches Firebase's own minimum requirement
     private static final int PASSWORD_MIN_LENGTH = 6;
 
     private ActivityLoginBinding binding;
@@ -54,7 +53,7 @@ public class LoginActivity extends AppCompatActivity {
                     authViewModel.signInWithGoogle(GoogleAuthProvider.getCredential(account.getIdToken(), null));
                 } catch (ApiException e) {
                     setLoading(false);
-                    Toast.makeText(this, "Google sign-in failed: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                    PLToast.show(this, "Google sign-in failed: " + e.getMessage(), PLToast.SHORT);
                 }
             });
 
@@ -78,15 +77,14 @@ public class LoginActivity extends AppCompatActivity {
     }
 
     private void setupClickListeners() {
-        // Clear errors as the user types so they get instant feedback
         binding.etEmail.addTextChangedListener(new SimpleTextWatcher(() ->
                 binding.tilEmail.setError(null)));
         binding.etPassword.addTextChangedListener(new SimpleTextWatcher(() ->
                 binding.tilPassword.setError(null)));
 
         binding.btnLogin.setOnClickListener(v -> {
-            String email    = binding.etEmail.getText().toString().trim();
-            String password = binding.etPassword.getText().toString();   // don't trim passwords
+            String email = binding.etEmail.getText().toString().trim();
+            String password = binding.etPassword.getText().toString();
             if (validateInputs(email, password)) {
                 setLoading(true);
                 authViewModel.login(email, password);
@@ -95,7 +93,6 @@ public class LoginActivity extends AppCompatActivity {
 
         binding.btnGoogleSignIn.setOnClickListener(v -> {
             setLoading(true);
-            // Sign out of Google client first so the account picker always appears
             googleSignInClient.signOut().addOnCompleteListener(task ->
                     googleSignInLauncher.launch(googleSignInClient.getSignInIntent()));
         });
@@ -113,9 +110,7 @@ public class LoginActivity extends AppCompatActivity {
             if (resource.isSuccess() && resource.data != null) {
                 authViewModel.determineRole(resource.data.getUid());
             } else if (resource.isError()) {
-                Toast.makeText(this,
-                        resource.message != null ? resource.message : "Login failed",
-                        Toast.LENGTH_LONG).show();
+                PLToast.show(this, resource.message != null ? resource.message : "Login failed", PLToast.LONG);
             }
         });
 
@@ -126,17 +121,15 @@ public class LoginActivity extends AppCompatActivity {
                 if (authViewModel.getCurrentUser() != null) {
                     authViewModel.determineRole(authViewModel.getCurrentUser().getUid());
                 } else {
-                    Toast.makeText(this, "Sign-in error. Please try again.", Toast.LENGTH_SHORT).show();
+                    PLToast.show(this, "Sign-in error. Please try again.", PLToast.SHORT);
                 }
             } else if (resource.isError()) {
                 String msg = resource.message != null ? resource.message : "";
                 if (msg.contains("account-exists-with-different-credential")
                         || msg.contains("already exists")) {
-                    Toast.makeText(this,
-                            "This email is registered with a password. Please sign in with email & password.",
-                            Toast.LENGTH_LONG).show();
+                    PLToast.show(this, "This email is registered with a password. Please sign in with email & password.", PLToast.LONG);
                 } else {
-                    Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
+                    PLToast.show(this, msg, PLToast.LONG);
                 }
             }
         });
@@ -146,20 +139,16 @@ public class LoginActivity extends AppCompatActivity {
             if (resource.isSuccess()) {
                 navigateByRole(resource.data);
             } else if (resource.isError()) {
-                Toast.makeText(this, "Error: " + resource.message, Toast.LENGTH_SHORT).show();
+                PLToast.show(this, "Error: " + resource.message, PLToast.SHORT);
             }
         });
 
         authViewModel.forgotPasswordResult.observe(this, resource -> {
             if (resource.isLoading()) return;
             if (resource.isSuccess()) {
-                Toast.makeText(this,
-                        "Password reset email sent. Check your inbox.",
-                        Toast.LENGTH_LONG).show();
+                PLToast.show(this, "Password reset email sent. Check your inbox.", PLToast.LONG);
             } else if (resource.isError()) {
-                Toast.makeText(this,
-                        resource.message != null ? resource.message : "Failed to send reset email",
-                        Toast.LENGTH_LONG).show();
+                PLToast.show(this, resource.message != null ? resource.message : "Failed to send reset email", PLToast.LONG);
             }
         });
     }
@@ -167,7 +156,7 @@ public class LoginActivity extends AppCompatActivity {
     private void navigateByRole(String role) {
         Intent intent;
         if (role == null || role.isEmpty()) {
-            Toast.makeText(this, "Unknown account type. Please contact support.", Toast.LENGTH_LONG).show();
+            PLToast.show(this, "Unknown account type. Please contact support.", PLToast.LONG);
             return;
         }
         if (role.equals("user")) {
@@ -175,27 +164,31 @@ public class LoginActivity extends AppCompatActivity {
         } else if (role.startsWith("provider:")) {
             String status = role.split(":")[1];
             switch (status) {
-                case "approved":  intent = new Intent(this, ProviderDashboardActivity.class); break;
-                case "pending":   intent = new Intent(this, PendingApprovalActivity.class);   break;
-                case "suspended": intent = new Intent(this, SuspendedActivity.class);         break;
+                case "approved":
+                    intent = new Intent(this, ProviderDashboardActivity.class);
+                    break;
+                case "pending":
+                    intent = new Intent(this, PendingApprovalActivity.class);
+                    break;
+                case "suspended":
+                    intent = new Intent(this, SuspendedActivity.class);
+                    break;
                 default:
-                    Toast.makeText(this, "Unrecognised account status: " + status, Toast.LENGTH_LONG).show();
+                    PLToast.show(this, "Unrecognised account status: " + status, PLToast.LONG);
                     return;
             }
         } else {
-            Toast.makeText(this, "Unknown account type. Please contact support.", Toast.LENGTH_LONG).show();
+            PLToast.show(this, "Unknown account type. Please contact support.", PLToast.LONG);
             return;
         }
         startActivity(intent);
         finish();
     }
 
-    // ── Validation ────────────────────────────────────────────────────────────
 
     private boolean validateInputs(String email, String password) {
         boolean valid = true;
 
-        // Email — must not be blank and must match RFC pattern
         if (email.isEmpty()) {
             binding.tilEmail.setError("Email is required");
             valid = false;
@@ -206,7 +199,6 @@ public class LoginActivity extends AppCompatActivity {
             binding.tilEmail.setError(null);
         }
 
-        // Password — must not be blank; length checked against Firebase minimum
         if (password.isEmpty()) {
             binding.tilPassword.setError("Password is required");
             valid = false;
@@ -231,7 +223,6 @@ public class LoginActivity extends AppCompatActivity {
         emailInput.setHint("Enter your email address");
         emailInput.setInputType(android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
                 | android.text.InputType.TYPE_CLASS_TEXT);
-        // Pre-fill with whatever is already in the email field
         String existing = binding.etEmail.getText().toString().trim();
         if (!existing.isEmpty()) emailInput.setText(existing);
         int pad = (int) (16 * getResources().getDisplayMetrics().density);
@@ -244,11 +235,11 @@ public class LoginActivity extends AppCompatActivity {
                 .setPositiveButton("Send Reset Link", (dialog, which) -> {
                     String email = emailInput.getText().toString().trim();
                     if (email.isEmpty()) {
-                        Toast.makeText(this, "Please enter your email address", Toast.LENGTH_SHORT).show();
+                        PLToast.show(this, "Please enter your email address", PLToast.SHORT);
                         return;
                     }
                     if (!EMAIL_PATTERN.matcher(email).matches()) {
-                        Toast.makeText(this, "Please enter a valid email address", Toast.LENGTH_SHORT).show();
+                        PLToast.show(this, "Please enter a valid email address", PLToast.SHORT);
                         return;
                     }
                     authViewModel.sendPasswordResetEmail(email);
@@ -257,13 +248,25 @@ public class LoginActivity extends AppCompatActivity {
                 .show();
     }
 
-    // ── Tiny helper — inline TextWatcher that only implements afterTextChanged ──
 
     private static class SimpleTextWatcher implements android.text.TextWatcher {
         private final Runnable action;
-        SimpleTextWatcher(Runnable action) { this.action = action; }
-        @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-        @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
-        @Override public void afterTextChanged(android.text.Editable s) { action.run(); }
+
+        SimpleTextWatcher(Runnable action) {
+            this.action = action;
+        }
+
+        @Override
+        public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+        }
+
+        @Override
+        public void onTextChanged(CharSequence s, int start, int before, int count) {
+        }
+
+        @Override
+        public void afterTextChanged(android.text.Editable s) {
+            action.run();
+        }
     }
 }
