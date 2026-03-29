@@ -5,7 +5,8 @@ import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
-import android.widget.Toast;
+
+import lk.ramla.powerlink.utils.PLToast;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
@@ -21,6 +22,7 @@ import java.util.Locale;
 import java.util.UUID;
 
 import androidx.core.util.Pair;
+
 import com.google.android.material.datepicker.CalendarConstraints;
 import com.google.android.material.datepicker.DateValidatorPointForward;
 import com.google.android.material.datepicker.MaterialDatePicker;
@@ -34,47 +36,18 @@ import lk.ramla.powerlink.databinding.ActivityBookingCheckoutBinding;
 import lk.ramla.powerlink.model.BookingDetails;
 import lk.ramla.powerlink.utils.Constants;
 
-/**
- * Full checkout screen for PowerLink bookings.
- *
- * Receives via Intent extras:
- *   EXTRA_EQUIPMENT_ID, EXTRA_EQUIPMENT_NAME, EXTRA_PROVIDER_ID,
- *   "price_per_day" (double), "booking_date" (String), "user_email" (String)
- *
- * Flow:
- *   1. User fills shipping details (+ optional billing)
- *   2. Tap "Pay Now" → PayHere sandbox
- *   3. On success → save BookingDetails to Firestore with status CONFIRMED → finish with RESULT_OK
- *   4. On cancel / failure → show error, stay on screen
- *
- * FIX — Keyboard hides City/Postcode/Pay Now button:
- *   The app runs edge-to-edge (WindowCompat.setDecorFitsSystemWindows = false),
- *   so android:windowSoftInputMode="adjustResize" is silently ignored on API 30+.
- *   The system no longer resizes the window; instead it dispatches an IME inset.
- *   We attach a WindowInsetsCompat listener to the NestedScrollView and update
- *   its bottom padding to match the keyboard height every time it changes.
- *   This lets the scroll view shrink correctly above the keyboard so every field
- *   and the Pay Now button remain reachable by scrolling.
- */
 public class BookingCheckoutActivity extends AppCompatActivity {
     private String currentOrderId;
 
-    // Intent extras keys
-    public static final String EXTRA_EQUIPMENT_NAME     = "equipment_name";
-    public static final String EXTRA_PRICE_PER_DAY      = "price_per_day";
-    public static final String EXTRA_BOOKING_DATE       = "booking_date";
-    public static final String EXTRA_USER_EMAIL         = "user_email";
-    /** Number of days pre-selected in the cart (optional; defaults to 1). */
-    public static final String EXTRA_NUM_DAYS           = "num_days";
-    /**
-     * When coming from CartActivity, the grand total covers ALL cart items.
-     * BookingCheckoutActivity uses this for PayHere instead of computing its own total.
-     */
-    public static final String EXTRA_CART_GRAND_TOTAL   = "cart_grand_total";
-    /** True when launched from CartActivity (multi-item flow). */
-    public static final String EXTRA_IS_CART_CHECKOUT   = "is_cart_checkout";
+    public static final String EXTRA_EQUIPMENT_NAME = "equipment_name";
+    public static final String EXTRA_PRICE_PER_DAY = "price_per_day";
+    public static final String EXTRA_BOOKING_DATE = "booking_date";
+    public static final String EXTRA_USER_EMAIL = "user_email";
+    public static final String EXTRA_NUM_DAYS = "num_days";
 
-    // PayHere sandbox credentials — replace with your real merchant credentials
+    public static final String EXTRA_CART_GRAND_TOTAL = "cart_grand_total";
+    public static final String EXTRA_IS_CART_CHECKOUT = "is_cart_checkout";
+
     private static final String PAYHERE_MERCHANT_ID = "1227014";
     private static final String PAYHERE_MERCHANT_SECRET = "MjUwMTUxNzQzNjM0MjY5ODcwNTUxMjEwOTI2Mjc4Mjc5Nzc4OTg5NQ==";
 
@@ -89,40 +62,28 @@ public class BookingCheckoutActivity extends AppCompatActivity {
     private String userEmail;
     private double pricePerDay;
 
-    private int    numberOfDays    = 1;
-    private double subtotal        = 0;
-    private double deliveryCharge  = 0;
-    private double totalAmount     = 0;
+    private int numberOfDays = 1;
+    private double subtotal = 0;
+    private double deliveryCharge = 0;
+    private double totalAmount = 0;
 
     @SuppressLint("SetTextI18n")
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        // Tell the window manager this activity draws edge-to-edge.
-        // This makes AppBarLayout consume the status-bar inset via
-        // fitsSystemWindows="true" in the layout, so the toolbar sits
-        // below the status bar instead of colliding with it.
         androidx.core.view.WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
 
         binding = ActivityBookingCheckoutBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        db   = FirebaseFirestore.getInstance();
+        db = FirebaseFirestore.getInstance();
         auth = FirebaseAuth.getInstance();
 
-        // ── KEY FIX: listen for IME (keyboard) inset changes and apply them as
-        //    bottom padding on the NestedScrollView so it always scrolls above
-        //    the keyboard. This is required because the app is edge-to-edge —
-        //    adjustResize does nothing on API 30+ in that mode.
         ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (view, windowInsets) -> {
-            // IME inset height = keyboard height (0 when hidden)
             int imeHeight = windowInsets.getInsets(WindowInsetsCompat.Type.ime()).bottom;
-            // Navigation-bar inset so we don't double-count when keyboard is hidden
             int navBarHeight = windowInsets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom;
-            // Use whichever is taller: keyboard pushes everything up, nav bar gives minimum clearance
             int bottomPadding = Math.max(imeHeight, navBarHeight);
-            // Apply to the NestedScrollView (id: nestedScrollView in the layout)
             binding.nestedScrollView.setPadding(
                     binding.nestedScrollView.getPaddingLeft(),
                     binding.nestedScrollView.getPaddingTop(),
@@ -132,43 +93,37 @@ public class BookingCheckoutActivity extends AppCompatActivity {
             return WindowInsetsCompat.CONSUMED;
         });
 
-        // --- Read extras ---
-        equipmentId   = getIntent().getStringExtra(Constants.EXTRA_EQUIPMENT_ID);
+        equipmentId = getIntent().getStringExtra(Constants.EXTRA_EQUIPMENT_ID);
         equipmentName = getIntent().getStringExtra(EXTRA_EQUIPMENT_NAME);
-        providerId    = getIntent().getStringExtra(Constants.EXTRA_PROVIDER_ID);
-        bookingDate   = getIntent().getStringExtra(EXTRA_BOOKING_DATE);
-        userEmail     = getIntent().getStringExtra(EXTRA_USER_EMAIL);
-        pricePerDay   = getIntent().getDoubleExtra(EXTRA_PRICE_PER_DAY, 0);
-        numberOfDays  = getIntent().getIntExtra(EXTRA_NUM_DAYS, 1);
+        providerId = getIntent().getStringExtra(Constants.EXTRA_PROVIDER_ID);
+        bookingDate = getIntent().getStringExtra(EXTRA_BOOKING_DATE);
+        userEmail = getIntent().getStringExtra(EXTRA_USER_EMAIL);
+        pricePerDay = getIntent().getDoubleExtra(EXTRA_PRICE_PER_DAY, 0);
+        numberOfDays = getIntent().getIntExtra(EXTRA_NUM_DAYS, 1);
 
         boolean isCartCheckout = getIntent().getBooleanExtra(EXTRA_IS_CART_CHECKOUT, false);
-        double cartGrandTotal  = getIntent().getDoubleExtra(EXTRA_CART_GRAND_TOTAL, -1);
+        double cartGrandTotal = getIntent().getDoubleExtra(EXTRA_CART_GRAND_TOTAL, -1);
 
-        // Initial pricing
         recalculatePricing();
 
         if (isCartCheckout && cartGrandTotal > 0) {
             totalAmount = cartGrandTotal;
         }
 
-        // --- Toolbar ---
         setSupportActionBar(binding.toolbar);
         if (getSupportActionBar() != null) {
             getSupportActionBar().setDisplayHomeAsUpEnabled(true);
             getSupportActionBar().setTitle("Checkout");
         }
 
-        // --- Summary card ---
         binding.tvEquipmentName.setText(equipmentName);
         refreshSummaryUI();
 
-        // --- Date-range picker (replaces +/- stepper) ---
         if (binding.btnDaysDecrease != null) binding.btnDaysDecrease.setVisibility(View.GONE);
-        if (binding.tvDaysCount     != null) binding.tvDaysCount.setVisibility(View.GONE);
+        if (binding.tvDaysCount != null) binding.tvDaysCount.setVisibility(View.GONE);
         if (binding.btnDaysIncrease != null) binding.btnDaysIncrease.setVisibility(View.GONE);
         binding.tvBookingDate.setOnClickListener(v -> openDateRangePicker());
 
-        // --- Collapsible shipping section ---
         binding.btnToggleShipping.setOnClickListener(v -> {
             if (binding.layoutShippingBody.getVisibility() == View.GONE) {
                 binding.layoutShippingBody.setVisibility(View.VISIBLE);
@@ -179,7 +134,6 @@ public class BookingCheckoutActivity extends AppCompatActivity {
             }
         });
 
-        // --- Collapsible billing section ---
         binding.btnToggleBilling.setOnClickListener(v -> {
             if (binding.layoutBillingBody.getVisibility() == View.GONE) {
                 binding.layoutBillingBody.setVisibility(View.VISIBLE);
@@ -190,22 +144,16 @@ public class BookingCheckoutActivity extends AppCompatActivity {
             }
         });
 
-        // --- "Same as shipping" checkbox ---
         binding.checkSameAsShipping.setOnCheckedChangeListener((btn, checked) -> {
             binding.layoutBilling.setVisibility(checked ? View.GONE : View.VISIBLE);
             if (!checked) binding.layoutBillingBody.setVisibility(View.VISIBLE);
         });
 
-        // --- Pay Now ---
         binding.btnPayNow.setOnClickListener(v -> {
             if (!validateShipping()) return;
             launchPayHere();
         });
     }
-
-    // -------------------------------------------------------------------------
-    // Multi-day pricing helpers
-    // -------------------------------------------------------------------------
 
     private void recalculatePricing() {
         subtotal = pricePerDay * numberOfDays;
@@ -255,9 +203,6 @@ public class BookingCheckoutActivity extends AppCompatActivity {
                 String.format(Locale.US, "Total: LKR %,.2f", totalAmount));
     }
 
-    // -------------------------------------------------------------------------
-    // Date-range picker
-    // -------------------------------------------------------------------------
 
     private void openDateRangePicker() {
         CalendarConstraints constraints = new CalendarConstraints.Builder()
@@ -275,9 +220,9 @@ public class BookingCheckoutActivity extends AppCompatActivity {
             java.text.SimpleDateFormat sdf =
                     new java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US);
             sdf.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
-            bookingDate  = sdf.format(new java.util.Date(selection.first));
-            long diffMs  = selection.second - selection.first;
-            numberOfDays = Math.max(1, (int)(diffMs / (1000L * 60 * 60 * 24)) + 1);
+            bookingDate = sdf.format(new java.util.Date(selection.first));
+            long diffMs = selection.second - selection.first;
+            numberOfDays = Math.max(1, (int) (diffMs / (1000L * 60 * 60 * 24)) + 1);
             recalculatePricing();
             refreshSummaryUI();
         });
@@ -285,33 +230,42 @@ public class BookingCheckoutActivity extends AppCompatActivity {
         picker.show(getSupportFragmentManager(), "CHECKOUT_DATE_RANGE");
     }
 
-    // -------------------------------------------------------------------------
-    // Validation
-    // -------------------------------------------------------------------------
 
     private boolean validateShipping() {
         if (bookingDate == null || bookingDate.isEmpty()) {
-            Toast.makeText(this, "Please select your rental dates first", Toast.LENGTH_SHORT).show();
+            PLToast.show(this, "Please select your rental dates first", PLToast.SHORT);
             openDateRangePicker();
             return false;
         }
-        String name    = binding.etShippingName.getText().toString().trim();
-        String email   = binding.etShippingEmail.getText().toString().trim();
+        String name = binding.etShippingName.getText().toString().trim();
+        String email = binding.etShippingEmail.getText().toString().trim();
         String contact = binding.etShippingContact.getText().toString().trim();
         String address = binding.etShippingAddress1.getText().toString().trim();
-        String city    = binding.etShippingCity.getText().toString().trim();
+        String city = binding.etShippingCity.getText().toString().trim();
 
-        if (name.isEmpty())    { binding.etShippingName.setError("Required");    return false; }
-        if (email.isEmpty())   { binding.etShippingEmail.setError("Required");   return false; }
-        if (contact.isEmpty()) { binding.etShippingContact.setError("Required"); return false; }
-        if (address.isEmpty()) { binding.etShippingAddress1.setError("Required");return false; }
-        if (city.isEmpty())    { binding.etShippingCity.setError("Required");    return false; }
+        if (name.isEmpty()) {
+            binding.etShippingName.setError("Required");
+            return false;
+        }
+        if (email.isEmpty()) {
+            binding.etShippingEmail.setError("Required");
+            return false;
+        }
+        if (contact.isEmpty()) {
+            binding.etShippingContact.setError("Required");
+            return false;
+        }
+        if (address.isEmpty()) {
+            binding.etShippingAddress1.setError("Required");
+            return false;
+        }
+        if (city.isEmpty()) {
+            binding.etShippingCity.setError("Required");
+            return false;
+        }
         return true;
     }
 
-    // -------------------------------------------------------------------------
-    // PayHere launch
-    // -------------------------------------------------------------------------
 
     private void launchPayHere() {
         currentOrderId = "PL-" + System.currentTimeMillis();
@@ -340,9 +294,6 @@ public class BookingCheckoutActivity extends AppCompatActivity {
         payhereLauncher.launch(intent);
     }
 
-    // -------------------------------------------------------------------------
-    // PayHere result
-    // -------------------------------------------------------------------------
 
     private final ActivityResultLauncher<Intent> payhereLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
@@ -357,17 +308,13 @@ public class BookingCheckoutActivity extends AppCompatActivity {
                         } else {
                             String msg = (response != null && response.getData() != null)
                                     ? response.getData().getMessage() : "Payment failed";
-                            Toast.makeText(this, "Payment failed: " + msg, Toast.LENGTH_LONG).show();
+                            PLToast.show(this, "Payment failed: " + msg, PLToast.LONG);
                         }
                     }
                 } else if (result.getResultCode() == Activity.RESULT_CANCELED) {
-                    Toast.makeText(this, "Payment cancelled.", Toast.LENGTH_SHORT).show();
+                    PLToast.show(this, "Payment cancelled.", PLToast.SHORT);
                 }
             });
-
-    // -------------------------------------------------------------------------
-    // Save booking to Firestore
-    // -------------------------------------------------------------------------
 
     private void saveBooking(StatusResponse payResponse) {
         boolean isCartCheckout = getIntent().getBooleanExtra(EXTRA_IS_CART_CHECKOUT, false);
@@ -375,16 +322,16 @@ public class BookingCheckoutActivity extends AppCompatActivity {
         if (isCartCheckout) {
             String addr1 = binding.etShippingAddress1.getText().toString().trim();
             String addr2 = binding.etShippingAddress2.getText().toString().trim();
-            String city  = binding.etShippingCity.getText().toString().trim();
-            String post  = binding.etShippingPostcode.getText().toString().trim();
+            String city = binding.etShippingCity.getText().toString().trim();
+            String post = binding.etShippingPostcode.getText().toString().trim();
             StringBuilder deliveryAddressBuilder = new StringBuilder(addr1);
             if (!addr2.isEmpty()) deliveryAddressBuilder.append(", ").append(addr2);
-            if (!city.isEmpty())  deliveryAddressBuilder.append(", ").append(city);
-            if (!post.isEmpty())  deliveryAddressBuilder.append(" ").append(post);
+            if (!city.isEmpty()) deliveryAddressBuilder.append(", ").append(city);
+            if (!post.isEmpty()) deliveryAddressBuilder.append(" ").append(post);
 
             Intent result = new Intent();
             result.putExtra("payment_order_id", currentOrderId != null ? currentOrderId : "");
-            result.putExtra("shipping_name",    binding.etShippingName.getText().toString().trim());
+            result.putExtra("shipping_name", binding.etShippingName.getText().toString().trim());
             result.putExtra("delivery_address", deliveryAddressBuilder.toString());
             setResult(Activity.RESULT_OK, result);
             finish();
@@ -394,7 +341,7 @@ public class BookingCheckoutActivity extends AppCompatActivity {
         binding.progressBar.setVisibility(View.VISIBLE);
         binding.btnPayNow.setEnabled(false);
 
-        String uid       = auth.getCurrentUser().getUid();
+        String uid = auth.getCurrentUser().getUid();
         String bookingId = UUID.randomUUID().toString();
 
         BookingDetails details = new BookingDetails();
@@ -429,12 +376,12 @@ public class BookingCheckoutActivity extends AppCompatActivity {
 
         String addr1 = binding.etShippingAddress1.getText().toString().trim();
         String addr2 = binding.etShippingAddress2.getText().toString().trim();
-        String city  = binding.etShippingCity.getText().toString().trim();
-        String post  = binding.etShippingPostcode.getText().toString().trim();
+        String city = binding.etShippingCity.getText().toString().trim();
+        String post = binding.etShippingPostcode.getText().toString().trim();
         StringBuilder deliveryAddressBuilder = new StringBuilder(addr1);
-        if (!addr2.isEmpty())  deliveryAddressBuilder.append(", ").append(addr2);
-        if (!city.isEmpty())   deliveryAddressBuilder.append(", ").append(city);
-        if (!post.isEmpty())   deliveryAddressBuilder.append(" ").append(post);
+        if (!addr2.isEmpty()) deliveryAddressBuilder.append(", ").append(addr2);
+        if (!city.isEmpty()) deliveryAddressBuilder.append(", ").append(city);
+        if (!post.isEmpty()) deliveryAddressBuilder.append(" ").append(post);
         details.setDeliveryAddress(deliveryAddressBuilder.toString());
 
         if (!binding.checkSameAsShipping.isChecked()) {
@@ -463,9 +410,7 @@ public class BookingCheckoutActivity extends AppCompatActivity {
                     saveProviderNotification(providerId, "New Booking", notifMsg);
 
                     binding.progressBar.setVisibility(View.GONE);
-                    Toast.makeText(this,
-                            "Booking confirmed! The provider will deliver your equipment.",
-                            Toast.LENGTH_LONG).show();
+                    PLToast.show(this, "Booking confirmed! The provider will deliver your equipment.", PLToast.LONG);
                     setResult(Activity.RESULT_OK);
                     new android.os.Handler(android.os.Looper.getMainLooper())
                             .postDelayed(this::finish, 1500);
@@ -473,9 +418,7 @@ public class BookingCheckoutActivity extends AppCompatActivity {
                 .addOnFailureListener(e -> {
                     binding.progressBar.setVisibility(View.GONE);
                     binding.btnPayNow.setEnabled(true);
-                    Toast.makeText(this,
-                            "Failed to save booking: " + e.getMessage(),
-                            Toast.LENGTH_LONG).show();
+                    PLToast.show(this, "Failed to save booking: " + e.getMessage(), PLToast.LONG);
                 });
     }
 
@@ -485,21 +428,17 @@ public class BookingCheckoutActivity extends AppCompatActivity {
         return true;
     }
 
-    // -------------------------------------------------------------------------
-    // Provider bell notification
-    // -------------------------------------------------------------------------
-
     private void saveProviderNotification(String providerId, String title, String message) {
         if (providerId == null || providerId.isEmpty()) return;
         String docId = db.collection("providers").document(providerId)
                 .collection("notifications").document().getId();
         java.util.Map<String, Object> data = new java.util.HashMap<>();
         data.put("notificationId", docId);
-        data.put("type",           "booking");
-        data.put("title",          title);
-        data.put("message",        message);
-        data.put("read",           false);
-        data.put("createdAt",      Timestamp.now());
+        data.put("type", "booking");
+        data.put("title", title);
+        data.put("message", message);
+        data.put("read", false);
+        data.put("createdAt", Timestamp.now());
         db.collection("providers").document(providerId)
                 .collection("notifications").document(docId)
                 .set(data)

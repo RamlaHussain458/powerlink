@@ -1,9 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-    windowSoftInputMode="adjustResize" is set in AndroidManifest.xml for this activity.
-    fitsSystemWindows on the root + AppBarLayout ensures the toolbar doesn't
-    collide with the status bar.
--->
+
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -31,11 +27,6 @@
 
     </com.google.android.material.appbar.AppBarLayout>
 
-    <!--
-        NestedScrollView (instead of plain ScrollView) allows the content to
-        scroll up when the soft keyboard appears (adjustResize resizes the
-        window; NestedScrollView makes the form scrollable into the remaining space).
-    -->
     <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -50,7 +41,6 @@
             android:padding="16dp"
             android:paddingBottom="32dp">
 
-            <!-- Image Upload Card -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/card_image"
                 android:layout_width="match_parent"
@@ -99,7 +89,6 @@
                 </FrameLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Equipment Name -->
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/til_name"
                 style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
@@ -115,7 +104,6 @@
                     android:inputType="text"/>
             </com.google.android.material.textfield.TextInputLayout>
 
-            <!-- Equipment Type dropdown -->
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/til_type"
                 style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
@@ -135,7 +123,6 @@
                     android:importantForAutofill="no"/>
             </com.google.android.material.textfield.TextInputLayout>
 
-            <!-- Price per Day -->
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/til_price"
                 style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
@@ -152,7 +139,6 @@
                     android:imeOptions="actionNext"/>
             </com.google.android.material.textfield.TextInputLayout>
 
-            <!-- Description -->
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/til_description"
                 style="@style/Widget.Material3.TextInputLayout.OutlinedBox"

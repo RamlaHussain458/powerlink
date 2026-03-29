@@ -29,7 +29,6 @@
                 app:navigationIcon="@drawable/ic_menu"
                 app:navigationIconTint="@color/md_theme_onPrimary">
 
-                <!-- Bell icon for provider notifications + unread badge -->
                 <FrameLayout
                     android:layout_width="40dp"
                     android:layout_height="40dp"
@@ -46,7 +45,6 @@
                         app:tint="@color/md_theme_onPrimary"
                         android:contentDescription="Notifications"/>
 
-                    <!-- Red dot badge — shown when there are unread notifications -->
                     <TextView
                         android:id="@+id/tv_bell_badge"
                         android:layout_width="18dp"
@@ -64,14 +62,12 @@
             </androidx.appcompat.widget.Toolbar>
         </com.google.android.material.appbar.AppBarLayout>
 
-        <!-- Main content area -->
         <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             app:layout_behavior="@string/appbar_scrolling_view_behavior"
             android:paddingBottom="72dp">
 
-            <!-- Dashboard home screen -->
             <ScrollView
                 android:id="@+id/layout_dashboard"
                 android:layout_width="match_parent"
@@ -83,7 +79,6 @@
                     android:orientation="vertical"
                     android:padding="16dp">
 
-                    <!-- Welcome Card -->
                     <com.google.android.material.card.MaterialCardView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -131,7 +126,6 @@
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
 
-                    <!-- Stats Row: Equipment + Active Bookings side by side -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -180,7 +174,6 @@
                             </LinearLayout>
                         </com.google.android.material.card.MaterialCardView>
 
-                        <!-- Active Bookings card (tappable → opens bookings tab) -->
                         <com.google.android.material.card.MaterialCardView
                             android:id="@+id/card_active_bookings"
                             android:layout_width="0dp"
@@ -228,7 +221,6 @@
                         </com.google.android.material.card.MaterialCardView>
                     </LinearLayout>
 
-                    <!-- Rating card — full width below, updates live -->
                     <com.google.android.material.card.MaterialCardView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -243,7 +235,6 @@
                             android:orientation="vertical"
                             android:padding="16dp">
 
-                            <!-- Top row: label + numeric score -->
                             <LinearLayout
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
@@ -270,7 +261,6 @@
                                     android:textColor="@color/md_theme_secondary"/>
                             </LinearLayout>
 
-                            <!-- 5-Star row -->
                             <LinearLayout
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
@@ -336,13 +326,12 @@
                         android:id="@+id/btn_go_add_equipment"
                         android:layout_width="match_parent"
                         android:layout_height="52dp"
-                        android:text="+ Add Equipment"
+                        android:text="Add Equipment"
                         app:cornerRadius="12dp"
                         app:icon="@drawable/ic_add"/>
                 </LinearLayout>
             </ScrollView>
 
-            <!-- Equipment RecyclerView (shown in Equipment tab) -->
             <androidx.coordinatorlayout.widget.CoordinatorLayout
                 android:id="@+id/layout_equipment"
                 android:layout_width="match_parent"
@@ -359,10 +348,6 @@
                     android:paddingBottom="88dp"
                     android:clipToPadding="false"/>
 
-                <!--
-                    FAB as direct CoordinatorLayout child = circular shadow only.
-                    useCompatPadding="false" eliminates the rectangular shadow box in light mode.
-                -->
                 <com.google.android.material.floatingactionbutton.FloatingActionButton
                     android:id="@+id/fab_add_equipment"
                     android:layout_width="wrap_content"
@@ -377,7 +362,6 @@
 
             </androidx.coordinatorlayout.widget.CoordinatorLayout>
 
-            <!-- Fragment container (bookings, profile) -->
             <FrameLayout
                 android:id="@+id/fragment_container"
                 android:layout_width="match_parent"

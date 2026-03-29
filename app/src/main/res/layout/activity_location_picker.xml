@@ -6,7 +6,6 @@
     android:layout_height="match_parent"
     android:fitsSystemWindows="true">
 
-    <!-- Toolbar -->
     <com.google.android.material.appbar.AppBarLayout
         android:id="@+id/app_bar"
         android:layout_width="match_parent"
@@ -20,7 +19,6 @@
             app:title="Pick Location"
             app:navigationIcon="@drawable/ic_arrow_back"/>
 
-        <!-- Address search bar -->
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/til_search"
             style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
@@ -43,7 +41,6 @@
 
     </com.google.android.material.appbar.AppBarLayout>
 
-    <!-- Map fills remaining space -->
     <fragment
         android:id="@+id/map_fragment"
         android:name="com.google.android.gms.maps.SupportMapFragment"
@@ -51,7 +48,6 @@
         android:layout_height="match_parent"
         app:layout_behavior="@string/appbar_scrolling_view_behavior"/>
 
-    <!-- FAB: go to my location -->
     <com.google.android.material.floatingactionbutton.FloatingActionButton
         android:id="@+id/fab_my_location"
         android:layout_width="wrap_content"
@@ -62,7 +58,6 @@
         android:contentDescription="My Location"
         app:srcCompat="@drawable/ic_location"/>
 
-    <!-- Bottom card: address preview + confirm button -->
     <LinearLayout
         android:id="@+id/layout_bottom_bar"
         android:layout_width="match_parent"
@@ -72,7 +67,6 @@
         android:padding="16dp"
         android:paddingBottom="24dp">
 
-        <!-- Address preview card (hidden until a pin is dropped) -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/card_address_preview"
             android:layout_width="match_parent"
@@ -108,7 +102,6 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- Confirm button -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_confirm_location"
             android:layout_width="match_parent"

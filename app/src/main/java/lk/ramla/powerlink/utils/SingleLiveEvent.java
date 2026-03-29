@@ -9,11 +9,7 @@ import androidx.lifecycle.Observer;
 
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/**
- * A lifecycle-aware observable that sends only new updates after subscription.
- * Used for events like navigation — prevents stale values from re-firing when
- * a new observer subscribes (e.g. after returning to a screen).
- */
+
 public class SingleLiveEvent<T> extends MutableLiveData<T> {
 
     private final AtomicBoolean pending = new AtomicBoolean(false);

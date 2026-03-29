@@ -4,7 +4,8 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Toast;
+
+import lk.ramla.powerlink.utils.PLToast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -33,7 +34,6 @@ public class ProviderBookingsFragment extends Fragment {
 
     private static final String ARG_ACTIVE_ONLY = "active_only";
 
-    /** Use this to show only pending/confirmed bookings (from Active Bookings card). */
     public static ProviderBookingsFragment newActiveOnly() {
         ProviderBookingsFragment f = new ProviderBookingsFragment();
         Bundle args = new Bundle();
@@ -42,7 +42,6 @@ public class ProviderBookingsFragment extends Fragment {
         return f;
     }
 
-    /** Use this to show all bookings (from My Bookings tab). */
     public static ProviderBookingsFragment newAllBookings() {
         ProviderBookingsFragment f = new ProviderBookingsFragment();
         Bundle args = new Bundle();
@@ -53,7 +52,7 @@ public class ProviderBookingsFragment extends Fragment {
 
     private FragmentProviderBookingsBinding binding;
     private BookingViewModel bookingViewModel;
-    private AuthViewModel    authViewModel;
+    private AuthViewModel authViewModel;
     private ProviderBookingAdapter adapter;
 
     @Nullable
@@ -70,7 +69,7 @@ public class ProviderBookingsFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
 
         bookingViewModel = new ViewModelProvider(requireActivity()).get(BookingViewModel.class);
-        authViewModel    = new ViewModelProvider(requireActivity()).get(AuthViewModel.class);
+        authViewModel = new ViewModelProvider(requireActivity()).get(AuthViewModel.class);
 
         adapter = new ProviderBookingAdapter(this::confirmDelivery);
 
@@ -91,13 +90,11 @@ public class ProviderBookingsFragment extends Fragment {
                     for (Booking b : resource.data) {
                         String status = b.getStatus();
                         if (activeOnly) {
-                            // Active Bookings: exclude delivered, completed, cancelled
                             if (Constants.BOOKING_PENDING.equals(status)
                                     || Constants.BOOKING_CONFIRMED.equals(status)) {
                                 list.add(b);
                             }
                         } else {
-                            // My Bookings: show everything
                             list.add(b);
                         }
                     }
@@ -110,19 +107,16 @@ public class ProviderBookingsFragment extends Fragment {
                 adapter.submitList(list);
                 binding.tvEmpty.setVisibility(list.isEmpty() ? View.VISIBLE : View.GONE);
             } else if (resource.isError()) {
-                Toast.makeText(requireContext(),
-                        "Error: " + resource.message, Toast.LENGTH_SHORT).show();
+                PLToast.show(requireContext(), "Error: " + resource.message, PLToast.SHORT);
             }
         });
 
         bookingViewModel.statusUpdateResult.observe(getViewLifecycleOwner(), resource -> {
             if (resource == null) return;
             if (resource.isSuccess()) {
-                Toast.makeText(requireContext(),
-                        "Booking marked as delivered ✓", Toast.LENGTH_SHORT).show();
+                PLToast.show(requireContext(), "Booking marked as delivered ✓", PLToast.SHORT);
             } else if (resource.isError()) {
-                Toast.makeText(requireContext(),
-                        "Failed to update: " + resource.message, Toast.LENGTH_SHORT).show();
+                PLToast.show(requireContext(), "Failed to update: " + resource.message, PLToast.SHORT);
             }
         });
     }
@@ -136,22 +130,13 @@ public class ProviderBookingsFragment extends Fragment {
                     bookingViewModel.updateBookingStatus(
                             booking.getBookingId(), Constants.BOOKING_DELIVERED);
 
-                    // Write the "equipment on its way" notification directly to the user's
-                    // notifications subcollection. We do NOT rely on a Cloud Function here
-                    // because no Cloud Function is deployed — this is purely client-side.
                     writeDeliveryNotificationForUser(booking);
                 })
                 .setNegativeButton("Cancel", null)
                 .show();
     }
 
-    /**
-     * Writes a notification to users/{userId}/notifications/ so that:
-     *   1. The user's NotificationsActivity shows "Equipment is on its way"
-     *   2. The bell badge (unread count listener) increments immediately
-     *
-     * This replaces the Cloud Function that was never deployed.
-     */
+
     private void writeDeliveryNotificationForUser(Booking booking) {
         String userId = booking.getUserId();
         if (userId == null || userId.isEmpty()) return;
@@ -167,12 +152,12 @@ public class ProviderBookingsFragment extends Fragment {
 
         Map<String, Object> data = new HashMap<>();
         data.put("notificationId", docId);
-        data.put("type",           "delivery");
-        data.put("title",          "Equipment On Its Way! 🚚");
-        data.put("message",        providerName + " has dispatched your " + equipmentName
-                                   + ". It's on its way to your delivery address.");
-        data.put("read",           false);
-        data.put("createdAt",      Timestamp.now());
+        data.put("type", "delivery");
+        data.put("title", "Equipment On Its Way! 🚚");
+        data.put("message", providerName + " has dispatched your " + equipmentName
+                + ". It's on its way to your delivery address.");
+        data.put("read", false);
+        data.put("createdAt", Timestamp.now());
 
         db.collection("users").document(userId)
                 .collection("notifications").document(docId)

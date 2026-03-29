@@ -8,53 +8,32 @@ import android.hardware.SensorManager;
 import android.os.BatteryManager;
 import android.util.Log;
 
-/**
- * SosManager
- *
- * Wraps the lecturer's accelerometer sensor integration and adds fall/impact
- * detection for the SOS feature.
- *
- * Algorithm:
- *   Computes the magnitude of the 3-axis acceleration vector.
- *   If magnitude > IMPACT_THRESHOLD (meaning a sudden strong jolt) AND the
- *   last event was less than IMPACT_WINDOW_MS ago, the impact callback fires.
- *
- * Usage (register in Activity / Service onResume/onPause):
- *   SosManager sos = new SosManager(context, () -> showSosDialog());
- *   sos.register();   // in onResume
- *   sos.unregister(); // in onPause / onDestroy
- *
- * Battery level is read on demand so the SOS screen can warn "Low battery".
- */
 public class SosManager implements SensorEventListener {
 
     private static final String TAG = "SosManager";
 
-    // Threshold in m/s² — gravity is ~9.8, so anything above ~25 is a hard knock
     private static final float IMPACT_THRESHOLD = 25.0f;
-    // Minimum ms between successive triggers (prevents repeated alerts)
-    private static final long  COOLDOWN_MS      = 10_000L;
+    private static final long COOLDOWN_MS = 10_000L;
 
     public interface OnImpactDetectedListener {
         void onImpactDetected(int batteryPct);
     }
 
-    private final SensorManager             sensorManager;
-    private final Sensor                    accelerometer;
-    private final Context                   context;
-    private final OnImpactDetectedListener  listener;
+    private final SensorManager sensorManager;
+    private final Sensor accelerometer;
+    private final Context context;
+    private final OnImpactDetectedListener listener;
 
     private long lastImpactTime = 0;
 
     public SosManager(Context context, OnImpactDetectedListener listener) {
-        this.context      = context.getApplicationContext();
-        this.listener     = listener;
+        this.context = context.getApplicationContext();
+        this.listener = listener;
         this.sensorManager = (SensorManager) context.getSystemService(Context.SENSOR_SERVICE);
         this.accelerometer = (sensorManager != null)
                 ? sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) : null;
     }
 
-    // ── Lifecycle ─────────────────────────────────────────────────────────
 
     public void register() {
         if (accelerometer == null) {
@@ -70,7 +49,6 @@ public class SosManager implements SensorEventListener {
         Log.d(TAG, "SosManager unregistered");
     }
 
-    // ── SensorEventListener ───────────────────────────────────────────────
 
     @Override
     public void onSensorChanged(SensorEvent event) {
@@ -93,14 +71,9 @@ public class SosManager implements SensorEventListener {
     }
 
     @Override
-    public void onAccuracyChanged(Sensor sensor, int accuracy) { /* no-op */ }
+    public void onAccuracyChanged(Sensor sensor, int accuracy) {
+    }
 
-    // ── Battery ───────────────────────────────────────────────────────────
-
-    /**
-     * Reads battery percentage synchronously — safe to call from any thread.
-     * Returns -1 if BatteryManager is unavailable.
-     */
     public int readBatteryLevel() {
         BatteryManager bm = (BatteryManager) context.getSystemService(Context.BATTERY_SERVICE);
         if (bm == null) return -1;
@@ -108,9 +81,6 @@ public class SosManager implements SensorEventListener {
         return (pct >= 0 && pct <= 100) ? pct : -1;
     }
 
-    /**
-     * Returns true if the device is currently charging (USB or AC).
-     */
     public boolean isCharging() {
         BatteryManager bm = (BatteryManager) context.getSystemService(Context.BATTERY_SERVICE);
         if (bm == null) return false;

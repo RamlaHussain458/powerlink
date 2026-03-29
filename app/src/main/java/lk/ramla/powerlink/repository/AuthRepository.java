@@ -8,6 +8,7 @@ import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
+
 import lk.ramla.powerlink.model.Provider;
 import lk.ramla.powerlink.model.User;
 import lk.ramla.powerlink.utils.Resource;
@@ -31,8 +32,7 @@ public class AuthRepository {
         return instance;
     }
 
-    // Fix #4: allow the singleton to be cleared on logout so stale Firebase state
-    // doesn't persist, and so tests can inject a fresh instance.
+
     public static synchronized void clearInstance() {
         instance = null;
     }
@@ -56,8 +56,15 @@ public class AuthRepository {
                     String uid = authResult.getUser().getUid();
                     User user = new User(uid, name, email, phone, "", "user", Timestamp.now());
                     db.collection("users").document(uid).set(user)
-                            .addOnSuccessListener(unused -> result.setValue(Resource.success("user")))
-                            .addOnFailureListener(e -> result.setValue(Resource.error(e.getMessage(), null)));
+                            .addOnSuccessListener(unused -> {
+
+                                firebaseAuth.signOut();
+                                result.setValue(Resource.success("user"));
+                            })
+                            .addOnFailureListener(e -> {
+                                firebaseAuth.signOut();
+                                result.setValue(Resource.error(e.getMessage(), null));
+                            });
                 })
                 .addOnFailureListener(e -> result.setValue(Resource.error(e.getMessage(), null)));
     }
@@ -71,8 +78,15 @@ public class AuthRepository {
                     Provider provider = new Provider(uid, name, email, phone, businessName, "", "", "pending");
                     provider.setCreatedAt(Timestamp.now());
                     db.collection("providers").document(uid).set(provider)
-                            .addOnSuccessListener(unused -> result.setValue(Resource.success("provider")))
-                            .addOnFailureListener(e -> result.setValue(Resource.error(e.getMessage(), null)));
+                            .addOnSuccessListener(unused -> {
+                                // Sign out so the provider must explicitly log in after approval.
+                                firebaseAuth.signOut();
+                                result.setValue(Resource.success("provider"));
+                            })
+                            .addOnFailureListener(e -> {
+                                firebaseAuth.signOut();
+                                result.setValue(Resource.error(e.getMessage(), null));
+                            });
                 })
                 .addOnFailureListener(e -> result.setValue(Resource.error(e.getMessage(), null)));
     }
@@ -86,7 +100,6 @@ public class AuthRepository {
                     db.collection("users").document(uid).get()
                             .addOnSuccessListener(doc -> {
                                 if (!doc.exists()) {
-                                    // New Google user — create document
                                     Map<String, Object> userData = new HashMap<>();
                                     userData.put("uid", uid);
                                     userData.put("name", firebaseUser.getDisplayName() != null ? firebaseUser.getDisplayName() : "");
@@ -110,35 +123,9 @@ public class AuthRepository {
     public void determineUserRole(String uid, MutableLiveData<Resource<String>> result) {
         result.setValue(Resource.loading(null));
 
-        // Try the Firestore local cache first — this returns instantly and requires no
-        // network. If the cache has the document, we navigate immediately. Only if the
-        // cache misses do we fall back to a real network fetch. This eliminates the
-        // long splash hang when the device has a slow or unavailable connection.
-        db.collection("providers").document(uid)
-                .get(com.google.firebase.firestore.Source.CACHE)
-                .addOnSuccessListener(providerDoc -> {
-                    if (providerDoc.exists()) {
-                        String status = providerDoc.getString("status");
-                        result.setValue(Resource.success("provider:" + status));
-                    } else {
-                        // Not found in cache as a provider — check users cache
-                        db.collection("users").document(uid)
-                                .get(com.google.firebase.firestore.Source.CACHE)
-                                .addOnSuccessListener(userDoc -> {
-                                    if (userDoc.exists()) {
-                                        result.setValue(Resource.success("user"));
-                                    } else {
-                                        // Cache miss entirely — fall back to network
-                                        fetchRoleFromNetwork(uid, result);
-                                    }
-                                })
-                                .addOnFailureListener(e -> fetchRoleFromNetwork(uid, result));
-                    }
-                })
-                .addOnFailureListener(e -> fetchRoleFromNetwork(uid, result));
+        fetchRoleFromNetwork(uid, result);
     }
 
-    /** Network fallback for determineUserRole — used when cache misses (first install, cleared data). */
     private void fetchRoleFromNetwork(String uid, MutableLiveData<Resource<String>> result) {
         db.collection("providers").document(uid).get()
                 .addOnSuccessListener(providerDoc -> {
@@ -169,11 +156,10 @@ public class AuthRepository {
 
     public void logout() {
         firebaseAuth.signOut();
-        clearInstance(); // Fix #4: reset singleton so next login gets a fresh instance
+        clearInstance();
     }
 
-    /** Clears any stale/expired Firebase Auth session without destroying the repository
-     *  singleton. Use this before attempting a fresh sign-in on the Login screen. */
+
     public void signOutSilently() {
         firebaseAuth.signOut();
     }

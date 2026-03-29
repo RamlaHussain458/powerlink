@@ -5,7 +5,6 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <!-- Toolbar -->
     <com.google.android.material.appbar.AppBarLayout
         android:id="@+id/app_bar"
         android:layout_width="match_parent"
@@ -23,7 +22,6 @@
             app:navigationIcon="@drawable/ic_arrow_back"
             app:navigationIconTint="@color/md_theme_onPrimary"/>
 
-        <!-- Horizontal progress bar shown while fetching directions -->
         <com.google.android.material.progressindicator.LinearProgressIndicator
             android:id="@+id/directions_progress"
             android:layout_width="match_parent"
@@ -35,7 +33,6 @@
 
     </com.google.android.material.appbar.AppBarLayout>
 
-    <!-- Map fills all remaining space -->
     <fragment
         android:id="@+id/map_fragment"
         android:name="com.google.android.gms.maps.SupportMapFragment"
@@ -43,7 +40,6 @@
         android:layout_height="match_parent"
         app:layout_behavior="@string/appbar_scrolling_view_behavior"/>
 
-    <!-- Provider count chip, top-right -->
     <com.google.android.material.chip.Chip
         android:id="@+id/tv_provider_count"
         android:layout_width="wrap_content"
@@ -58,7 +54,6 @@
         app:chipIconTint="@color/md_theme_onPrimaryContainer"
         android:text="0 providers on map"/>
 
-    <!-- Bottom Sheet -->
     <LinearLayout
         android:id="@+id/bottom_sheet"
         android:layout_width="match_parent"
@@ -74,7 +69,6 @@
         app:behavior_hideable="true"
         app:behavior_peekHeight="0dp">
 
-        <!-- Drag handle -->
         <View
             android:layout_width="40dp"
             android:layout_height="4dp"
@@ -82,7 +76,6 @@
             android:layout_marginBottom="14dp"
             android:background="@color/md_theme_outlineVariant"/>
 
-        <!-- Provider business name -->
         <TextView
             android:id="@+id/tv_sheet_business_name"
             android:layout_width="wrap_content"
@@ -91,7 +84,6 @@
             android:textStyle="bold"
             android:textColor="@color/md_theme_onSurface"/>
 
-        <!-- Provider owner name -->
         <TextView
             android:id="@+id/tv_sheet_name"
             android:layout_width="wrap_content"
@@ -100,7 +92,6 @@
             android:textColor="@color/md_theme_onSurfaceVariant"
             android:layout_marginTop="2dp"/>
 
-        <!-- Address row -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -125,7 +116,6 @@
                 android:textColor="@color/md_theme_onSurfaceVariant"/>
         </LinearLayout>
 
-        <!-- Rating -->
         <TextView
             android:id="@+id/tv_sheet_rating"
             android:layout_width="wrap_content"
@@ -134,7 +124,6 @@
             android:textColor="@color/md_theme_onSurfaceVariant"
             android:layout_marginTop="6dp"/>
 
-        <!-- Directions info (duration + distance shown after route is drawn) -->
         <TextView
             android:id="@+id/tv_directions_info"
             android:layout_width="match_parent"
@@ -151,14 +140,12 @@
             android:layout_marginTop="14dp"
             android:layout_marginBottom="14dp"/>
 
-        <!-- Action buttons row -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:gravity="center_vertical">
 
-            <!-- Get Directions button -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_get_directions"
                 style="@style/Widget.Material3.Button.OutlinedButton"
@@ -175,7 +162,6 @@
                 app:strokeColor="@color/md_theme_primary"
                 android:textColor="@color/md_theme_primary"/>
 
-            <!-- View & Book button -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_view_provider"
                 android:layout_width="0dp"

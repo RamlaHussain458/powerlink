@@ -18,36 +18,16 @@ import java.util.List;
 import lk.ramla.powerlink.model.Equipment;
 import lk.ramla.powerlink.model.Provider;
 
-/**
- * OfflineCacheManager
- * ───────────────────
- * Serialises provider and equipment lists to JSON files in the app's
- * internal cache directory (Context.getCacheDir()).  The cache is:
- *
- *   getCacheDir()/powerlink_cache/providers.json
- *   getCacheDir()/powerlink_cache/equipment_{providerId}.json
- *
- * Internal storage is:
- *   • Private to the app — no READ_EXTERNAL_STORAGE permission required.
- *   • Automatically purged by the OS when storage runs low.
- *   • Cleared when the user selects "Clear Cache" in Settings.
- *
- * Thread safety: all I/O is synchronous and should be called from a
- * background thread (e.g. via an Executor).  The repository layer is
- * responsible for dispatching correctly.
- *
- * Requires Gson dependency in build.gradle:
- *   implementation 'com.google.code.gson:gson:2.10.1'
- */
+
 public class OfflineCacheManager {
 
-    private static final String TAG       = "OfflineCache";
+    private static final String TAG = "OfflineCache";
     private static final String CACHE_DIR = "powerlink_cache";
 
     private static volatile OfflineCacheManager sInstance;
 
-    private final File   cacheDir;
-    private final Gson   gson;
+    private final File cacheDir;
+    private final Gson gson;
 
     private OfflineCacheManager(Context context) {
         cacheDir = new File(context.getApplicationContext().getCacheDir(), CACHE_DIR);
@@ -66,47 +46,29 @@ public class OfflineCacheManager {
         return sInstance;
     }
 
-    // ══════════════════════════════════════════════════════════════════════
-    // Provider cache
-    // ══════════════════════════════════════════════════════════════════════
-
-    /** Persist approved providers list to internal storage. */
     public void saveProviders(List<Provider> providers) {
         writeJson("providers.json", providers);
     }
 
-    /**
-     * Load cached providers list.
-     * @return list (may be empty), never null.
-     */
     public List<Provider> loadProviders() {
-        Type type = new TypeToken<List<Provider>>() {}.getType();
+        Type type = new TypeToken<List<Provider>>() {
+        }.getType();
         List<Provider> list = readJson("providers.json", type);
         return list != null ? list : new ArrayList<>();
     }
 
-    // ══════════════════════════════════════════════════════════════════════
-    // Equipment cache (per-provider)
-    // ══════════════════════════════════════════════════════════════════════
-
-    /** Persist a provider's equipment list. */
     public void saveEquipment(String providerId, List<Equipment> equipment) {
         writeJson("equipment_" + providerId + ".json", equipment);
     }
 
-    /**
-     * Load cached equipment for a provider.
-     * @return list (may be empty), never null.
-     */
+
     public List<Equipment> loadEquipment(String providerId) {
-        Type type = new TypeToken<List<Equipment>>() {}.getType();
+        Type type = new TypeToken<List<Equipment>>() {
+        }.getType();
         List<Equipment> list = readJson("equipment_" + providerId + ".json", type);
         return list != null ? list : new ArrayList<>();
     }
 
-    // ══════════════════════════════════════════════════════════════════════
-    // Single provider detail
-    // ══════════════════════════════════════════════════════════════════════
 
     public void saveProviderDetail(Provider provider) {
         writeJson("provider_" + provider.getUid() + ".json", provider);
@@ -116,11 +78,7 @@ public class OfflineCacheManager {
         return readJson("provider_" + providerId + ".json", Provider.class);
     }
 
-    // ══════════════════════════════════════════════════════════════════════
-    // Cache management
-    // ══════════════════════════════════════════════════════════════════════
 
-    /** Delete a specific cache file. */
     public void clearProviders() {
         delete("providers.json");
     }
@@ -129,13 +87,11 @@ public class OfflineCacheManager {
         delete("equipment_" + providerId + ".json");
     }
 
-    /** Wipe the entire cache directory. */
     public void clearAll() {
         File[] files = cacheDir.listFiles();
         if (files != null) for (File f : files) f.delete();
     }
 
-    /** @return total size of cache files in bytes. */
     public long getCacheSizeBytes() {
         long size = 0;
         File[] files = cacheDir.listFiles();
@@ -143,9 +99,6 @@ public class OfflineCacheManager {
         return size;
     }
 
-    // ══════════════════════════════════════════════════════════════════════
-    // Internal helpers
-    // ══════════════════════════════════════════════════════════════════════
 
     private <T> void writeJson(String filename, T data) {
         File file = new File(cacheDir, filename);

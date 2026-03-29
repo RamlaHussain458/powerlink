@@ -16,14 +16,13 @@ public class BookingViewModel extends AndroidViewModel {
 
     private final BookingRepository repository;
 
-    public final MutableLiveData<Resource<Boolean>>       bookingResult      = new MutableLiveData<>();
-    public final MutableLiveData<Resource<Boolean>>       statusUpdateResult = new MutableLiveData<>();
-    public final MutableLiveData<Resource<List<Booking>>> userBookings       = new MutableLiveData<>();
-    public final MutableLiveData<Resource<List<Booking>>> providerBookings   = new MutableLiveData<>();
+    public final MutableLiveData<Resource<Boolean>> bookingResult = new MutableLiveData<>();
+    public final MutableLiveData<Resource<Boolean>> statusUpdateResult = new MutableLiveData<>();
+    public final MutableLiveData<Resource<List<Booking>>> userBookings = new MutableLiveData<>();
+    public final MutableLiveData<Resource<List<Booking>>> providerBookings = new MutableLiveData<>();
 
     public BookingViewModel(@NonNull Application application) {
         super(application);
-        // Pass context so BookingRepository can initialise SQLite
         repository = BookingRepository.getInstance(application);
     }
 

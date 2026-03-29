@@ -3,8 +3,8 @@ package lk.ramla.powerlink.ui.user;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
-import android.widget.Toast;
 
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
@@ -29,29 +29,18 @@ import lk.ramla.powerlink.adapter.CartAdapter;
 import lk.ramla.powerlink.databinding.ActivityCartBinding;
 import lk.ramla.powerlink.model.BookingDetails;
 import lk.ramla.powerlink.model.CartItem;
+import lk.ramla.powerlink.ui.auth.LoginActivity;
+import lk.ramla.powerlink.ui.auth.RegisterActivity;
 import lk.ramla.powerlink.utils.CartManager;
 import lk.ramla.powerlink.utils.Constants;
+import lk.ramla.powerlink.utils.PLToast;
 
-/**
- * CartActivity
- *
- * Multi-item checkout flow:
- *   1. User sets a start date AND number of days per item in the cart.
- *   2. Footer shows per-item subtotals, one delivery charge for the whole order,
- *      and grand total — all updating live as the user adjusts days.
- *   3. "Proceed to Checkout" validates every item has a date, then opens
- *      BookingCheckoutActivity with the FIRST item's details + the full cart
- *      JSON so payment covers the grand total.
- *   4. On payment success, BookingCheckoutActivity returns RESULT_OK and
- *      CartActivity writes one Firestore booking document per cart item,
- *      each with its own bookingDate, endDate, numberOfDays, and subtotal.
- *      The single delivery charge is recorded on the first item only.
- */
+
 public class CartActivity extends AppCompatActivity {
 
     private ActivityCartBinding binding;
-    private CartAdapter         adapter;
-    private CartManager         cartManager;
+    private CartAdapter adapter;
+    private CartManager cartManager;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -73,7 +62,7 @@ public class CartActivity extends AppCompatActivity {
             int navBarHeight = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom;
             android.view.ViewGroup.MarginLayoutParams lp =
                     (android.view.ViewGroup.MarginLayoutParams) binding.btnCheckout.getLayoutParams();
-            lp.bottomMargin = navBarHeight + (int)(16 * getResources().getDisplayMetrics().density);
+            lp.bottomMargin = navBarHeight + (int) (16 * getResources().getDisplayMetrics().density);
             binding.btnCheckout.setLayoutParams(lp);
             return insets;
         });
@@ -84,13 +73,18 @@ public class CartActivity extends AppCompatActivity {
     }
 
     @Override
-    public boolean onSupportNavigateUp() { finish(); return true; }
+    public boolean onSupportNavigateUp() {
+        finish();
+        return true;
+    }
 
-    // ── RecyclerView ──────────────────────────────────────────────────────
 
     private void setupRecyclerView() {
         List<CartItem> items = cartManager.getItems();
-        if (items.isEmpty()) { showEmptyState(); return; }
+        if (items.isEmpty()) {
+            showEmptyState();
+            return;
+        }
 
         adapter = new CartAdapter(
                 items,
@@ -100,7 +94,7 @@ public class CartActivity extends AppCompatActivity {
                     refreshFooter();
                     if (cartManager.isEmpty()) showEmptyState();
                 },
-                this::refreshFooter   // called whenever date or days change
+                this::refreshFooter
         );
 
         binding.rvCart.setLayoutManager(new LinearLayoutManager(this));
@@ -122,11 +116,10 @@ public class CartActivity extends AppCompatActivity {
         refreshFooter();
     }
 
-    /** Recomputes and displays subtotal, delivery charge, and grand total. */
     private void refreshFooter() {
-        double subtotal  = cartManager.itemsSubtotal();
-        double delivery  = cartManager.deliveryCharge();
-        double grand     = cartManager.grandTotal();
+        double subtotal = cartManager.itemsSubtotal();
+        double delivery = cartManager.deliveryCharge();
+        double grand = cartManager.grandTotal();
 
         binding.tvSubtotal.setText(String.format(Locale.getDefault(), "Rs. %.2f", subtotal));
 
@@ -142,59 +135,70 @@ public class CartActivity extends AppCompatActivity {
                 String.format(Locale.getDefault(), "Rs. %.2f", grand));
     }
 
-    // ── Checkout ──────────────────────────────────────────────────────────
 
     private void attemptCheckout() {
         List<CartItem> items = cartManager.getItems();
 
-        // Validate every item has a start date
+        // Validate dates first (same for guests and logged-in users)
         for (CartItem item : items) {
             if (item.getBookingDate().isEmpty()) {
-                Toast.makeText(this,
+                PLToast.show(this,
                         "Please select a start date for: " + item.getEquipment().getName(),
-                        Toast.LENGTH_LONG).show();
+                        PLToast.LONG);
                 return;
             }
         }
 
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
-        if (user == null) return;
+        if (user == null) {
+            showLoginRequiredDialog();
+            return;
+        }
 
-        // Send the first item to BookingCheckoutActivity for PayHere payment.
-        // The TOTAL passed is the cart grand total (all items + delivery).
+        proceedToPayment(user, items);
+    }
+
+    private void showLoginRequiredDialog() {
+        new AlertDialog.Builder(this)
+                .setTitle("Login Required")
+                .setMessage("Please log in or create an account to complete your purchase.\n\nYour cart will be kept.")
+                .setPositiveButton("Login", (d, w) ->
+                        startActivity(new Intent(this, LoginActivity.class)))
+                .setNegativeButton("Register", (d, w) ->
+                        startActivity(new Intent(this, RegisterActivity.class)))
+                .setNeutralButton("Cancel", null)
+                .show();
+    }
+
+    private void proceedToPayment(FirebaseUser user, List<CartItem> items) {
         CartItem first = items.get(0);
         double grandTotal = cartManager.grandTotal();
 
         Intent intent = new Intent(this, BookingCheckoutActivity.class);
-        intent.putExtra(Constants.EXTRA_EQUIPMENT_ID,                   first.getEquipment().getEquipmentId());
-        intent.putExtra(BookingCheckoutActivity.EXTRA_EQUIPMENT_NAME,   first.getEquipment().getName());
-        intent.putExtra(Constants.EXTRA_PROVIDER_ID,                    first.getProviderId());
-        intent.putExtra(BookingCheckoutActivity.EXTRA_BOOKING_DATE,     first.getBookingDate());
-        intent.putExtra(BookingCheckoutActivity.EXTRA_USER_EMAIL,       user.getEmail());
-        intent.putExtra(BookingCheckoutActivity.EXTRA_PRICE_PER_DAY,    first.getEquipment().getPricePerDay());
-        intent.putExtra(BookingCheckoutActivity.EXTRA_NUM_DAYS,         first.getNumberOfDays());
+        intent.putExtra(Constants.EXTRA_EQUIPMENT_ID, first.getEquipment().getEquipmentId());
+        intent.putExtra(BookingCheckoutActivity.EXTRA_EQUIPMENT_NAME, first.getEquipment().getName());
+        intent.putExtra(Constants.EXTRA_PROVIDER_ID, first.getProviderId());
+        intent.putExtra(BookingCheckoutActivity.EXTRA_BOOKING_DATE, first.getBookingDate());
+        intent.putExtra(BookingCheckoutActivity.EXTRA_USER_EMAIL, user.getEmail());
+        intent.putExtra(BookingCheckoutActivity.EXTRA_PRICE_PER_DAY, first.getEquipment().getPricePerDay());
+        intent.putExtra(BookingCheckoutActivity.EXTRA_NUM_DAYS, first.getNumberOfDays());
         intent.putExtra(BookingCheckoutActivity.EXTRA_CART_GRAND_TOTAL, grandTotal);
         intent.putExtra(BookingCheckoutActivity.EXTRA_IS_CART_CHECKOUT, true);
         startActivityForResult(intent, 100);
     }
 
-    /**
-     * Called after PayHere confirms payment.
-     * Creates one Firestore booking document per cart item.
-     * Delivery charge is recorded on the first item only (it's per-order).
-     */
     @Override
     @SuppressWarnings("deprecation")
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == 100 && resultCode == RESULT_OK) {
-            String paymentOrderId   = (data != null) ? data.getStringExtra("payment_order_id") : "";
-            String shippingName     = (data != null) ? data.getStringExtra("shipping_name")    : "";
-            String deliveryAddress  = (data != null) ? data.getStringExtra("delivery_address") : "";
+            String paymentOrderId = (data != null) ? data.getStringExtra("payment_order_id") : "";
+            String shippingName = (data != null) ? data.getStringExtra("shipping_name") : "";
+            String deliveryAddress = (data != null) ? data.getStringExtra("delivery_address") : "";
             saveAllBookings(
-                    paymentOrderId    != null ? paymentOrderId   : "",
-                    shippingName      != null ? shippingName     : "",
-                    deliveryAddress   != null ? deliveryAddress  : "");
+                    paymentOrderId != null ? paymentOrderId : "",
+                    shippingName != null ? shippingName : "",
+                    deliveryAddress != null ? deliveryAddress : "");
         }
     }
 
@@ -202,14 +206,14 @@ public class CartActivity extends AppCompatActivity {
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
         if (user == null) return;
 
-        List<CartItem> items    = cartManager.getItems();
-        FirebaseFirestore db    = FirebaseFirestore.getInstance();
-        double delivery         = cartManager.deliveryCharge();
+        List<CartItem> items = cartManager.getItems();
+        FirebaseFirestore db = FirebaseFirestore.getInstance();
+        double delivery = cartManager.deliveryCharge();
         AtomicInteger remaining = new AtomicInteger(items.size());
 
         for (int i = 0; i < items.size(); i++) {
-            CartItem item    = items.get(i);
-            boolean isFirst  = (i == 0);
+            CartItem item = items.get(i);
+            boolean isFirst = (i == 0);
             String bookingId = UUID.randomUUID().toString();
 
             BookingDetails details = new BookingDetails();
@@ -231,7 +235,6 @@ public class CartActivity extends AppCompatActivity {
             details.setDeliveryAddress(deliveryAddress);
 
             double itemSubtotal = item.subtotal();
-            // Delivery charge only on the first item to avoid double-counting
             double itemDelivery = isFirst ? delivery : 0.0;
             details.setSubtotal(itemSubtotal);
             details.setDeliveryCharge(itemDelivery);
@@ -241,37 +244,29 @@ public class CartActivity extends AppCompatActivity {
                     .document(bookingId)
                     .set(details)
                     .addOnSuccessListener(unused -> {
-                        // Notify the provider — use the shipping name the user typed,
-                        // which is more reliable than Firebase Auth displayName.
                         saveProviderNotification(db, item.getProviderId(),
                                 item.getEquipment().getName(),
                                 item.getBookingDate(), item.getNumberOfDays(),
                                 user.getEmail() != null ? user.getEmail() : "",
                                 shippingName);
-                        if (remaining.decrementAndGet() == 0) {
-                            onAllBookingsSaved();
-                        }
+                        if (remaining.decrementAndGet() == 0) onAllBookingsSaved();
                     })
                     .addOnFailureListener(e -> {
-                        Toast.makeText(this,
+                        PLToast.show(this,
                                 "Failed to save booking for: " + item.getEquipment().getName(),
-                                Toast.LENGTH_SHORT).show();
-                        if (remaining.decrementAndGet() == 0) {
-                            onAllBookingsSaved();
-                        }
+                                PLToast.SHORT);
+                        if (remaining.decrementAndGet() == 0) onAllBookingsSaved();
                     });
         }
     }
 
     private void onAllBookingsSaved() {
         cartManager.clear();
-        Toast.makeText(this, "All bookings confirmed!", Toast.LENGTH_LONG).show();
+        PLToast.show(this, "All bookings confirmed!", PLToast.LONG);
         finish();
     }
 
-    // ── Helpers ───────────────────────────────────────────────────────────
 
-    /** Inclusive end date = startDate + (numberOfDays - 1). */
     private String computeEndDate(String startDate, int numberOfDays) {
         try {
             SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
@@ -295,7 +290,6 @@ public class CartActivity extends AppCompatActivity {
         if (providerId == null || providerId.isEmpty()) return;
         String docId = db.collection("providers").document(providerId)
                 .collection("notifications").document().getId();
-        // Use the shipping name typed during checkout; fall back to email prefix if blank.
         String displayName = (userName != null && !userName.isEmpty())
                 ? userName
                 : (userEmail.contains("@") ? userEmail.substring(0, userEmail.indexOf('@')) : userEmail);
@@ -306,11 +300,11 @@ public class CartActivity extends AppCompatActivity {
                 + (numberOfDays > 1 ? " \u00b7 " + numberOfDays + " days" : "");
         Map<String, Object> data = new HashMap<>();
         data.put("notificationId", docId);
-        data.put("type",           "booking");
-        data.put("title",          "New Booking");
-        data.put("message",        message);
-        data.put("read",           false);
-        data.put("createdAt",      Timestamp.now());
+        data.put("type", "booking");
+        data.put("title", "New Booking");
+        data.put("message", message);
+        data.put("read", false);
+        data.put("createdAt", Timestamp.now());
         db.collection("providers").document(providerId)
                 .collection("notifications").document(docId)
                 .set(data)

@@ -11,7 +11,8 @@ import android.graphics.PorterDuff;
 import android.view.View;
 import android.widget.ImageView;
 import android.widget.TextView;
-import android.widget.Toast;
+
+import lk.ramla.powerlink.utils.PLToast;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
@@ -36,6 +37,7 @@ import lk.ramla.powerlink.R;
 import lk.ramla.powerlink.adapter.EquipmentProviderAdapter;
 import lk.ramla.powerlink.databinding.ActivityProviderDashboardBinding;
 import lk.ramla.powerlink.ui.auth.LoginActivity;
+import lk.ramla.powerlink.ui.help.HelpActivity;
 import lk.ramla.powerlink.ui.settings.SettingsActivity;
 import lk.ramla.powerlink.utils.Constants;
 import lk.ramla.powerlink.viewmodel.AuthViewModel;
@@ -54,20 +56,22 @@ public class ProviderDashboardActivity extends AppCompatActivity
     private EquipmentProviderAdapter equipmentAdapter;
     private String providerId;
 
-    // Live listeners — released in onDestroy
     private ListenerRegistration bellBadgeListener;
     private ListenerRegistration ratingListener;
 
     private final ActivityResultLauncher<String> notifPermissionLauncher =
-            registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {});
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
+            });
 
-    private ProviderBookingsFragment bookingsFragment;       // all bookings (tab)
-    private ProviderBookingsFragment activeBookingsFragment; // active only (dashboard card)
+    private final ActivityResultLauncher<Intent> addEditLauncher =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+            });
+
+    private ProviderBookingsFragment bookingsFragment;
+    private ProviderBookingsFragment activeBookingsFragment;
     private ProviderProfileFragment profileFragment;
     private boolean suppressBottomNav = false;
 
-    // FIX 3: Settings result launcher — deselects Settings in drawer on return,
-    // and handles "open_profile" signal
     private final ActivityResultLauncher<Intent> settingsLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
                 if (result.getResultCode() == RESULT_OK && result.getData() != null
@@ -80,6 +84,7 @@ public class ProviderDashboardActivity extends AppCompatActivity
                 deselectDrawerItems();
             });
 
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -87,14 +92,14 @@ public class ProviderDashboardActivity extends AppCompatActivity
         setContentView(binding.getRoot());
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.bottomNav, (v, insets) -> {
-            int bottomInset = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom;
-            v.setPadding(v.getPaddingLeft(), v.getPaddingTop(), v.getPaddingRight(), bottomInset);
+            int bottom = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom;
+            v.setPadding(v.getPaddingLeft(), v.getPaddingTop(), v.getPaddingRight(), bottom);
             return insets;
         });
 
-        authViewModel      = new ViewModelProvider(this).get(AuthViewModel.class);
+        authViewModel = new ViewModelProvider(this).get(AuthViewModel.class);
         equipmentViewModel = new ViewModelProvider(this).get(EquipmentViewModel.class);
-        bookingViewModel   = new ViewModelProvider(this).get(BookingViewModel.class);
+        bookingViewModel = new ViewModelProvider(this).get(BookingViewModel.class);
 
         if (authViewModel.getCurrentUser() == null) {
             startActivity(new Intent(this, LoginActivity.class));
@@ -113,22 +118,17 @@ public class ProviderDashboardActivity extends AppCompatActivity
         showHome();
 
         binding.btnGoAddEquipment.setOnClickListener(v ->
-                startActivity(new Intent(this, AddEquipmentActivity.class)));
+                addEditLauncher.launch(new Intent(this, AddEquipmentActivity.class)));
 
-        // FIX 3: Bell icon navigates to provider-specific notifications screen
+        // Notifications bell
         if (binding.btnNotifications != null) {
             binding.btnNotifications.setOnClickListener(v ->
                     startActivity(new Intent(this, ProviderNotificationsActivity.class)));
         }
 
-        // Live unread-notification badge on the bell icon
         setupBellBadge();
-
-        // Live rating listener — keeps the dashboard rating card in sync without
-        // the user having to navigate away and back
         setupRatingListener();
 
-        // Active Bookings card → shows only pending/confirmed bookings
         if (binding.cardActiveBookings != null) {
             binding.cardActiveBookings.setOnClickListener(v -> {
                 showActiveBookings();
@@ -141,8 +141,15 @@ public class ProviderDashboardActivity extends AppCompatActivity
         requestNotificationPermissionIfNeeded();
     }
 
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (bellBadgeListener != null) bellBadgeListener.remove();
+        if (ratingListener != null) ratingListener.remove();
+    }
+
+
     private void setupBellBadge() {
-        // Real-time unread count for the provider's notifications
         bellBadgeListener = FirebaseFirestore.getInstance()
                 .collection("providers").document(providerId)
                 .collection("notifications")
@@ -151,86 +158,62 @@ public class ProviderDashboardActivity extends AppCompatActivity
                     if (snapshot == null || binding == null) return;
                     int unread = snapshot.size();
                     runOnUiThread(() -> {
-                        if (binding.tvBellBadge != null) {
-                            if (unread > 0) {
-                                binding.tvBellBadge.setVisibility(View.VISIBLE);
-                                binding.tvBellBadge.setText(unread > 99 ? "99+" : String.valueOf(unread));
-                            } else {
-                                binding.tvBellBadge.setVisibility(View.GONE);
-                            }
+                        if (binding.tvBellBadge == null) return;
+                        if (unread > 0) {
+                            binding.tvBellBadge.setVisibility(View.VISIBLE);
+                            binding.tvBellBadge.setText(unread > 99 ? "99+" : String.valueOf(unread));
+                        } else {
+                            binding.tvBellBadge.setVisibility(View.GONE);
                         }
                     });
                 });
     }
 
-    /**
-     * Live Firestore listener on the provider's own document.
-     * Updates the rating stat card on the dashboard the moment a user submits
-     * a rating — no need to navigate away and back.
-     * Shows "—" when no ratings have been received yet (totalRatings == 0 or null).
-     */
+
     private void setupRatingListener() {
         ratingListener = FirebaseFirestore.getInstance()
                 .collection("providers").document(providerId)
                 .addSnapshotListener((snap, e) -> {
-                    if (snap == null || binding == null) return;
-                    if (binding.tvDashboardRating == null) return;
-
-                    Long   total  = snap.getLong("totalRatings");
+                    if (snap == null || binding == null || binding.tvDashboardRating == null)
+                        return;
+                    Long total = snap.getLong("totalRatings");
                     Double rating = snap.getDouble("rating");
-
                     runOnUiThread(() -> {
                         if (total != null && total > 0 && rating != null) {
                             binding.tvDashboardRating.setText(
-                                    String.format(java.util.Locale.getDefault(), "%.1f / 5.0", rating));
-                            if (binding.tvRatingCount != null) {
+                                    String.format(java.util.Locale.getDefault(),
+                                            "%.1f / 5.0", rating));
+                            if (binding.tvRatingCount != null)
                                 binding.tvRatingCount.setText(
                                         total + " rating" + (total == 1 ? "" : "s"));
-                            }
                             updateStarColors(rating.floatValue());
                         } else {
                             binding.tvDashboardRating.setText("—");
-                            if (binding.tvRatingCount != null) {
+                            if (binding.tvRatingCount != null)
                                 binding.tvRatingCount.setText("No ratings yet");
-                            }
                             updateStarColors(0f);
                         }
                     });
                 });
     }
 
-    /**
-     * Tints the 5 star ImageViews based on the numeric rating.
-     * Full stars = amber/gold, empty stars = muted grey.
-     */
     private void updateStarColors(float rating) {
         ImageView[] stars = {
-            binding.ivStar1, binding.ivStar2, binding.ivStar3,
-            binding.ivStar4, binding.ivStar5
+                binding.ivStar1, binding.ivStar2, binding.ivStar3,
+                binding.ivStar4, binding.ivStar5
         };
         if (stars[0] == null) return;
-
-        int colorFilled = Color.parseColor("#FFC107"); // amber
-        int colorEmpty  = Color.parseColor("#D1D1D1"); // grey
-
+        int filled = Color.parseColor("#FFC107");
+        int empty = Color.parseColor("#D1D1D1");
         for (int i = 0; i < 5; i++) {
             if (stars[i] == null) continue;
-            if (rating >= (i + 1)) {
-                stars[i].setColorFilter(colorFilled, PorterDuff.Mode.SRC_IN);
-            } else if (rating >= (i + 0.5f)) {
+            if (rating >= i + 1) stars[i].setColorFilter(filled, PorterDuff.Mode.SRC_IN);
+            else if (rating >= i + 0.5f)
                 stars[i].setColorFilter(Color.parseColor("#FFD54F"), PorterDuff.Mode.SRC_IN);
-            } else {
-                stars[i].setColorFilter(colorEmpty, PorterDuff.Mode.SRC_IN);
-            }
+            else stars[i].setColorFilter(empty, PorterDuff.Mode.SRC_IN);
         }
     }
 
-    @Override
-    protected void onDestroy() {
-        super.onDestroy();
-        if (bellBadgeListener != null) bellBadgeListener.remove();
-        if (ratingListener    != null) ratingListener.remove();
-    }
 
     private void requestNotificationPermissionIfNeeded() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -241,11 +224,10 @@ public class ProviderDashboardActivity extends AppCompatActivity
         }
     }
 
+
     private void setupToolbar() {
         setSupportActionBar(binding.toolbar);
-        if (getSupportActionBar() != null) {
-            getSupportActionBar().setTitle("Dashboard");
-        }
+        if (getSupportActionBar() != null) getSupportActionBar().setTitle("Dashboard");
     }
 
     private void setupDrawer() {
@@ -261,78 +243,115 @@ public class ProviderDashboardActivity extends AppCompatActivity
         binding.bottomNav.setOnItemSelectedListener(item -> {
             if (suppressBottomNav) return true;
             int id = item.getItemId();
-            if (id == R.id.nav_home)          { showHome();      return true; }
-            else if (id == R.id.nav_equipment){ showEquipment(); return true; }
-            else if (id == R.id.nav_bookings) { showBookings();  return true; }
-            else if (id == R.id.nav_profile)  { showProfile();   return true; }
+            if (id == R.id.nav_home) {
+                showHome();
+                return true;
+            } else if (id == R.id.nav_equipment) {
+                showEquipment();
+                return true;
+            } else if (id == R.id.nav_bookings) {
+                showBookings();
+                return true;
+            } else if (id == R.id.nav_profile) {
+                showProfile();
+                return true;
+            }
             return false;
         });
     }
 
     private void setupEquipmentList() {
         equipmentAdapter = new EquipmentProviderAdapter(
-                equipment -> {
-                    boolean newStatus = !equipment.isAvailable();
-                    equipmentViewModel.toggleAvailability(providerId, equipment.getEquipmentId(), newStatus);
-                },
+                equipment -> equipmentViewModel.toggleAvailability(
+                        providerId, equipment.getEquipmentId(), !equipment.isAvailable()),
+
                 equipment -> new androidx.appcompat.app.AlertDialog.Builder(this)
                         .setTitle("Delete Equipment")
-                        .setMessage("Delete " + equipment.getName() + "?\n\n" +
-                                "If this equipment has an active booking, it will be " +
-                                "marked unavailable instead and you can delete it once done.")
+                        .setMessage("Delete \"" + equipment.getName() + "\"?\n\n"
+                                + "If this equipment has an active booking, it will be "
+                                + "marked unavailable instead and you can delete it once done.")
                         .setPositiveButton("Delete", (d, w) ->
-                                equipmentViewModel.deleteEquipment(providerId, equipment.getEquipmentId()))
+                                equipmentViewModel.deleteEquipment(
+                                        providerId, equipment.getEquipmentId()))
                         .setNegativeButton("Cancel", null)
-                        .show()
+                        .show(),
+
+                equipment -> {
+                    Intent intent = new Intent(this, AddEquipmentActivity.class);
+                    intent.putExtra(AddEquipmentActivity.EXTRA_EQUIPMENT_ID, equipment.getEquipmentId());
+                    intent.putExtra(AddEquipmentActivity.EXTRA_NAME, equipment.getName());
+                    intent.putExtra(AddEquipmentActivity.EXTRA_TYPE, equipment.getType());
+                    intent.putExtra(AddEquipmentActivity.EXTRA_PRICE, equipment.getPricePerDay());
+                    intent.putExtra(AddEquipmentActivity.EXTRA_DESCRIPTION, equipment.getDescription());
+                    intent.putExtra(AddEquipmentActivity.EXTRA_IMAGE_URL, equipment.getImageUrl());
+                    addEditLauncher.launch(intent);
+                }
         );
         binding.rvEquipment.setLayoutManager(new LinearLayoutManager(this));
         binding.rvEquipment.setAdapter(equipmentAdapter);
     }
 
     private void setupObservers() {
+
         equipmentViewModel.equipmentList.observe(this, resource -> {
+            if (resource == null) return;
             if (resource.isSuccess() && resource.data != null) {
                 binding.tvTotalEquipment.setText(String.valueOf(resource.data.size()));
-                equipmentAdapter.submitList(resource.data);
+                equipmentAdapter.submitList(new java.util.ArrayList<>(resource.data));
             }
         });
+
         equipmentViewModel.updateResult.observe(this, resource -> {
-            if (resource.isError())
-                Toast.makeText(this, "Update failed: " + resource.message, Toast.LENGTH_SHORT).show();
+            if (resource == null || resource.isLoading()) return;
+            if (resource.isError()) {
+                PLToast.show(this, "Update failed: " + resource.message, PLToast.SHORT);
+            }
         });
+
         equipmentViewModel.deleteResult.observe(this, resource -> {
-            if (resource.isError())
-                Toast.makeText(this, resource.message, Toast.LENGTH_LONG).show();
+            if (resource == null || resource.isLoading()) return;
+            if (resource.isError()) {
+                PLToast.show(this, resource.message, PLToast.LONG);
+            } else if (resource.isSuccess()) {
+                PLToast.show(this, "Equipment deleted.", PLToast.SHORT);
+            }
         });
+
         bookingViewModel.providerBookings.observe(this, resource -> {
             if (resource.isSuccess() && resource.data != null) {
                 long active = resource.data.stream()
                         .filter(b -> Constants.BOOKING_PENDING.equals(b.getStatus())
-                                  || Constants.BOOKING_CONFIRMED.equals(b.getStatus()))
+                                || Constants.BOOKING_CONFIRMED.equals(b.getStatus()))
                         .count();
                 binding.tvActiveBookings.setText(String.valueOf(active));
             }
         });
+
         authViewModel.providerData.observe(this, resource -> {
             if (resource.isSuccess() && resource.data != null) {
                 binding.tvWelcome.setText("Welcome, " + resource.data.getName() + "!");
                 View header = binding.navView.getHeaderView(0);
                 ((TextView) header.findViewById(R.id.tv_drawer_name)).setText(resource.data.getName());
                 ((TextView) header.findViewById(R.id.tv_drawer_email)).setText(resource.data.getEmail());
-                String photoUrl = resource.data.getProfileImageUrl();
-                if (photoUrl != null && !photoUrl.isEmpty()) {
-                    Glide.with(this).load(photoUrl).placeholder(R.drawable.ic_account_circle)
+                String photo = resource.data.getProfileImageUrl();
+                if (photo != null && !photo.isEmpty()) {
+                    Glide.with(this).load(photo)
+                            .placeholder(R.drawable.ic_account_circle)
                             .into((CircleImageView) header.findViewById(R.id.iv_drawer_profile));
                 }
             }
         });
     }
 
-    private void loadProviderData()   { authViewModel.fetchProviderData(providerId); }
+    private void loadProviderData() {
+        authViewModel.fetchProviderData(providerId);
+    }
+
     private void loadDashboardStats() {
         equipmentViewModel.loadProviderEquipment(providerId);
         bookingViewModel.loadProviderBookings(providerId);
     }
+
 
     private void showHome() {
         if (getSupportActionBar() != null) getSupportActionBar().setTitle("Dashboard");
@@ -347,8 +366,8 @@ public class ProviderDashboardActivity extends AppCompatActivity
         binding.layoutEquipment.setVisibility(View.VISIBLE);
         binding.fragmentContainer.setVisibility(View.GONE);
         binding.fabAddEquipment.setOnClickListener(v ->
-                startActivity(new Intent(this, AddEquipmentActivity.class)));
-        equipmentViewModel.loadProviderEquipment(providerId);
+                addEditLauncher.launch(new Intent(this, AddEquipmentActivity.class)));
+
     }
 
     private void showBookings() {
@@ -379,11 +398,9 @@ public class ProviderDashboardActivity extends AppCompatActivity
         settingsLauncher.launch(new Intent(this, SettingsActivity.class));
     }
 
-    /** FIX 3: Removes the checked highlight from all drawer items. */
     private void deselectDrawerItems() {
-        for (int i = 0; i < binding.navView.getMenu().size(); i++) {
+        for (int i = 0; i < binding.navView.getMenu().size(); i++)
             binding.navView.getMenu().getItem(i).setChecked(false);
-        }
     }
 
     private ProviderBookingsFragment getOrCreateBookingsFragment() {
@@ -392,9 +409,11 @@ public class ProviderDashboardActivity extends AppCompatActivity
     }
 
     private ProviderBookingsFragment getOrCreateActiveBookingsFragment() {
-        if (activeBookingsFragment == null) activeBookingsFragment = ProviderBookingsFragment.newActiveOnly();
+        if (activeBookingsFragment == null)
+            activeBookingsFragment = ProviderBookingsFragment.newActiveOnly();
         return activeBookingsFragment;
     }
+
     private ProviderProfileFragment getOrCreateProfileFragment() {
         if (profileFragment == null) profileFragment = new ProviderProfileFragment();
         return profileFragment;
@@ -408,16 +427,30 @@ public class ProviderDashboardActivity extends AppCompatActivity
         ft.commit();
     }
 
+
     @Override
     public boolean onNavigationItemSelected(@NonNull MenuItem item) {
         int id = item.getItemId();
         suppressBottomNav = true;
-        if      (id == R.id.drawer_home)      { showHome();      binding.bottomNav.setSelectedItemId(R.id.nav_home); }
-        else if (id == R.id.drawer_equipment) { showEquipment(); binding.bottomNav.setSelectedItemId(R.id.nav_equipment); }
-        else if (id == R.id.drawer_bookings)  { showBookings();  binding.bottomNav.setSelectedItemId(R.id.nav_bookings); }
-        else if (id == R.id.drawer_profile)   { showProfile();   binding.bottomNav.setSelectedItemId(R.id.nav_profile); }
-        else if (id == R.id.drawer_settings)  { openSettings(); }
-        else if (id == R.id.drawer_logout)    { logout(); }
+        if (id == R.id.drawer_home) {
+            showHome();
+            binding.bottomNav.setSelectedItemId(R.id.nav_home);
+        } else if (id == R.id.drawer_equipment) {
+            showEquipment();
+            binding.bottomNav.setSelectedItemId(R.id.nav_equipment);
+        } else if (id == R.id.drawer_bookings) {
+            showBookings();
+            binding.bottomNav.setSelectedItemId(R.id.nav_bookings);
+        } else if (id == R.id.drawer_profile) {
+            showProfile();
+            binding.bottomNav.setSelectedItemId(R.id.nav_profile);
+        } else if (id == R.id.drawer_settings) {
+            openSettings();
+        } else if (id == R.id.drawer_logout) {
+            logout();
+        } else if (id == R.id.drawer_help) {
+            startActivity(new Intent(this, HelpActivity.class));
+        }
         suppressBottomNav = false;
         binding.drawerLayout.closeDrawer(GravityCompat.START);
         return true;
@@ -433,6 +466,7 @@ public class ProviderDashboardActivity extends AppCompatActivity
     public void onBackPressed() {
         if (binding.drawerLayout.isDrawerOpen(GravityCompat.START))
             binding.drawerLayout.closeDrawer(GravityCompat.START);
-        else super.onBackPressed();
+        else
+            super.onBackPressed();
     }
 }
