@@ -4,9 +4,9 @@ import androidx.lifecycle.MutableLiveData;
 
 import com.google.firebase.Timestamp;
 import com.google.firebase.auth.AuthCredential;
+import com.google.firebase.auth.EmailAuthProvider;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
-import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
 
 import lk.ramla.powerlink.model.Provider;
@@ -14,6 +14,7 @@ import lk.ramla.powerlink.model.User;
 import lk.ramla.powerlink.utils.Resource;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 public class AuthRepository {
@@ -32,21 +33,26 @@ public class AuthRepository {
         return instance;
     }
 
-
     public static synchronized void clearInstance() {
         instance = null;
     }
+
 
     public FirebaseUser getCurrentUser() {
         return firebaseAuth.getCurrentUser();
     }
 
-    public void loginWithEmail(String email, String password, MutableLiveData<Resource<FirebaseUser>> result) {
+
+    public void loginWithEmail(String email, String password,
+                               MutableLiveData<Resource<FirebaseUser>> result) {
         result.setValue(Resource.loading(null));
         firebaseAuth.signInWithEmailAndPassword(email, password)
-                .addOnSuccessListener(authResult -> result.setValue(Resource.success(authResult.getUser())))
-                .addOnFailureListener(e -> result.setValue(Resource.error(e.getMessage(), null)));
+                .addOnSuccessListener(authResult ->
+                        result.setValue(Resource.success(authResult.getUser())))
+                .addOnFailureListener(e ->
+                        result.setValue(Resource.error(e.getMessage(), null)));
     }
+
 
     public void registerUser(String name, String email, String phone, String password,
                              MutableLiveData<Resource<String>> result) {
@@ -57,7 +63,6 @@ public class AuthRepository {
                     User user = new User(uid, name, email, phone, "", "user", Timestamp.now());
                     db.collection("users").document(uid).set(user)
                             .addOnSuccessListener(unused -> {
-
                                 firebaseAuth.signOut();
                                 result.setValue(Resource.success("user"));
                             })
@@ -66,20 +71,22 @@ public class AuthRepository {
                                 result.setValue(Resource.error(e.getMessage(), null));
                             });
                 })
-                .addOnFailureListener(e -> result.setValue(Resource.error(e.getMessage(), null)));
+                .addOnFailureListener(e ->
+                        result.setValue(Resource.error(e.getMessage(), null)));
     }
 
-    public void registerProvider(String name, String email, String phone, String businessName,
-                                 String password, MutableLiveData<Resource<String>> result) {
+    public void registerProvider(String name, String email, String phone,
+                                 String businessName, String password,
+                                 MutableLiveData<Resource<String>> result) {
         result.setValue(Resource.loading(null));
         firebaseAuth.createUserWithEmailAndPassword(email, password)
                 .addOnSuccessListener(authResult -> {
                     String uid = authResult.getUser().getUid();
-                    Provider provider = new Provider(uid, name, email, phone, businessName, "", "", "pending");
+                    Provider provider = new Provider(
+                            uid, name, email, phone, businessName, "", "", "pending");
                     provider.setCreatedAt(Timestamp.now());
                     db.collection("providers").document(uid).set(provider)
                             .addOnSuccessListener(unused -> {
-                                // Sign out so the provider must explicitly log in after approval.
                                 firebaseAuth.signOut();
                                 result.setValue(Resource.success("provider"));
                             })
@@ -88,41 +95,107 @@ public class AuthRepository {
                                 result.setValue(Resource.error(e.getMessage(), null));
                             });
                 })
-                .addOnFailureListener(e -> result.setValue(Resource.error(e.getMessage(), null)));
+                .addOnFailureListener(e ->
+                        result.setValue(Resource.error(e.getMessage(), null)));
     }
 
-    public void signInWithCredential(AuthCredential credential, MutableLiveData<Resource<String>> result) {
+
+    public void signInWithCredential(String email, AuthCredential credential,
+                                     MutableLiveData<Resource<String>> result) {
         result.setValue(Resource.loading(null));
+
+        firebaseAuth.fetchSignInMethodsForEmail(email)
+                .addOnSuccessListener(signInMethods -> {
+                    List<String> methods = signInMethods.getSignInMethods();
+
+                    boolean hasPasswordProvider = methods != null
+                            && methods.contains(EmailAuthProvider.EMAIL_PASSWORD_SIGN_IN_METHOD);
+
+                    if (hasPasswordProvider) {
+                        result.setValue(Resource.error("NEEDS_LINKING", null));
+                    } else {
+                        proceedWithGoogleSignIn(credential, result);
+                    }
+                })
+                .addOnFailureListener(e ->
+                        result.setValue(Resource.error(e.getMessage(), null)));
+    }
+
+    private void proceedWithGoogleSignIn(AuthCredential credential,
+                                         MutableLiveData<Resource<String>> result) {
         firebaseAuth.signInWithCredential(credential)
                 .addOnSuccessListener(authResult -> {
                     FirebaseUser firebaseUser = authResult.getUser();
                     String uid = firebaseUser.getUid();
-                    db.collection("users").document(uid).get()
-                            .addOnSuccessListener(doc -> {
-                                if (!doc.exists()) {
-                                    Map<String, Object> userData = new HashMap<>();
-                                    userData.put("uid", uid);
-                                    userData.put("name", firebaseUser.getDisplayName() != null ? firebaseUser.getDisplayName() : "");
-                                    userData.put("email", firebaseUser.getEmail());
-                                    userData.put("profileImageUrl", firebaseUser.getPhotoUrl() != null ? firebaseUser.getPhotoUrl().toString() : "");
-                                    userData.put("phone", "");
-                                    userData.put("role", "user");
-                                    userData.put("createdAt", Timestamp.now());
-                                    db.collection("users").document(uid).set(userData)
-                                            .addOnSuccessListener(unused -> result.setValue(Resource.success("user")))
-                                            .addOnFailureListener(e -> result.setValue(Resource.error(e.getMessage(), null)));
+
+                    // Check providers collection FIRST.
+                    db.collection("providers").document(uid).get()
+                            .addOnSuccessListener(providerDoc -> {
+                                if (providerDoc.exists()) {
+                                    String status = providerDoc.getString("status");
+                                    if (status == null) status = "pending";
+                                    result.setValue(Resource.success("provider:" + status));
                                 } else {
-                                    result.setValue(Resource.success("user"));
+                                    db.collection("users").document(uid).get()
+                                            .addOnSuccessListener(userDoc -> {
+                                                if (!userDoc.exists()) {
+                                                    // Brand-new Google user — create profile.
+                                                    Map<String, Object> userData = new HashMap<>();
+                                                    userData.put("uid", uid);
+                                                    userData.put("name", firebaseUser.getDisplayName() != null
+                                                            ? firebaseUser.getDisplayName() : "");
+                                                    userData.put("email", firebaseUser.getEmail());
+                                                    userData.put("profileImageUrl",
+                                                            firebaseUser.getPhotoUrl() != null
+                                                                    ? firebaseUser.getPhotoUrl().toString() : "");
+                                                    userData.put("phone", "");
+                                                    userData.put("role", "user");
+                                                    userData.put("createdAt", Timestamp.now());
+                                                    db.collection("users").document(uid).set(userData)
+                                                            .addOnSuccessListener(unused ->
+                                                                    result.setValue(Resource.success("user")))
+                                                            .addOnFailureListener(e ->
+                                                                    result.setValue(Resource.error(e.getMessage(), null)));
+                                                } else {
+                                                    // Existing user — nothing to create.
+                                                    result.setValue(Resource.success("user"));
+                                                }
+                                            })
+                                            .addOnFailureListener(e ->
+                                                    result.setValue(Resource.error(e.getMessage(), null)));
                                 }
                             })
-                            .addOnFailureListener(e -> result.setValue(Resource.error(e.getMessage(), null)));
+                            .addOnFailureListener(e ->
+                                    result.setValue(Resource.error(e.getMessage(), null)));
                 })
-                .addOnFailureListener(e -> result.setValue(Resource.error(e.getMessage(), null)));
+                .addOnFailureListener(e ->
+                        result.setValue(Resource.error(e.getMessage(), null)));
     }
+
+    public void linkGoogleToExistingAccount(String email, String password,
+                                            AuthCredential googleCred,
+                                            MutableLiveData<Resource<String>> result) {
+        result.setValue(Resource.loading(null));
+        firebaseAuth.signInWithEmailAndPassword(email, password)
+                .addOnSuccessListener(authResult -> {
+                    authResult.getUser().linkWithCredential(googleCred)
+                            .addOnSuccessListener(linkResult -> {
+                                String uid = linkResult.getUser().getUid();
+                                determineUserRole(uid, result);
+                            })
+                            .addOnFailureListener(e -> {
+
+                                String uid = authResult.getUser().getUid();
+                                determineUserRole(uid, result);
+                            });
+                })
+                .addOnFailureListener(e ->
+                        result.setValue(Resource.error("Incorrect password. Please try again.", null)));
+    }
+
 
     public void determineUserRole(String uid, MutableLiveData<Resource<String>> result) {
         result.setValue(Resource.loading(null));
-
         fetchRoleFromNetwork(uid, result);
     }
 
@@ -141,28 +214,34 @@ public class AuthRepository {
                                         result.setValue(Resource.error("User not found", null));
                                     }
                                 })
-                                .addOnFailureListener(e -> result.setValue(Resource.error(e.getMessage(), null)));
+                                .addOnFailureListener(e ->
+                                        result.setValue(Resource.error(e.getMessage(), null)));
                     }
                 })
-                .addOnFailureListener(e -> result.setValue(Resource.error(e.getMessage(), null)));
+                .addOnFailureListener(e ->
+                        result.setValue(Resource.error(e.getMessage(), null)));
     }
 
-    public void sendPasswordResetEmail(String email, MutableLiveData<Resource<Boolean>> result) {
+
+    public void sendPasswordResetEmail(String email,
+                                       MutableLiveData<Resource<Boolean>> result) {
         result.setValue(Resource.loading(null));
         firebaseAuth.sendPasswordResetEmail(email)
                 .addOnSuccessListener(unused -> result.setValue(Resource.success(true)))
-                .addOnFailureListener(e -> result.setValue(Resource.error(e.getMessage(), null)));
+                .addOnFailureListener(e ->
+                        result.setValue(Resource.error(e.getMessage(), null)));
     }
+
 
     public void logout() {
         firebaseAuth.signOut();
         clearInstance();
     }
 
-
     public void signOutSilently() {
         firebaseAuth.signOut();
     }
+
 
     public void updateUserProfile(String uid, String name, String phone,
                                   android.net.Uri imageUri,
@@ -176,8 +255,10 @@ public class AuthRepository {
                     .addOnSuccessListener(snap -> ref.getDownloadUrl()
                             .addOnSuccessListener(uri ->
                                     saveUserFields(uid, name, phone, uri.toString(), result))
-                            .addOnFailureListener(e -> result.setValue(Resource.error(e.getMessage(), null))))
-                    .addOnFailureListener(e -> result.setValue(Resource.error(e.getMessage(), null)));
+                            .addOnFailureListener(e ->
+                                    result.setValue(Resource.error(e.getMessage(), null))))
+                    .addOnFailureListener(e ->
+                            result.setValue(Resource.error(e.getMessage(), null)));
         } else {
             saveUserFields(uid, name, phone, null, result);
         }
@@ -185,17 +266,21 @@ public class AuthRepository {
 
     private void saveUserFields(String uid, String name, String phone,
                                 String imageUrl, MutableLiveData<Resource<Boolean>> result) {
-        com.google.firebase.firestore.DocumentReference ref = db.collection("users").document(uid);
+        com.google.firebase.firestore.DocumentReference ref =
+                db.collection("users").document(uid);
         if (imageUrl != null) {
             ref.update("name", name, "phone", phone, "profileImageUrl", imageUrl)
                     .addOnSuccessListener(u -> result.setValue(Resource.success(true)))
-                    .addOnFailureListener(e -> result.setValue(Resource.error(e.getMessage(), null)));
+                    .addOnFailureListener(e ->
+                            result.setValue(Resource.error(e.getMessage(), null)));
         } else {
             ref.update("name", name, "phone", phone)
                     .addOnSuccessListener(u -> result.setValue(Resource.success(true)))
-                    .addOnFailureListener(e -> result.setValue(Resource.error(e.getMessage(), null)));
+                    .addOnFailureListener(e ->
+                            result.setValue(Resource.error(e.getMessage(), null)));
         }
     }
+
 
     public void getUserData(String uid, MutableLiveData<Resource<User>> result) {
         db.collection("users").document(uid).get()
@@ -207,7 +292,8 @@ public class AuthRepository {
                         result.setValue(Resource.error("User not found", null));
                     }
                 })
-                .addOnFailureListener(e -> result.setValue(Resource.error(e.getMessage(), null)));
+                .addOnFailureListener(e ->
+                        result.setValue(Resource.error(e.getMessage(), null)));
     }
 
     public void getProviderData(String uid, MutableLiveData<Resource<Provider>> result) {
@@ -220,6 +306,7 @@ public class AuthRepository {
                         result.setValue(Resource.error("Provider not found", null));
                     }
                 })
-                .addOnFailureListener(e -> result.setValue(Resource.error(e.getMessage(), null)));
+                .addOnFailureListener(e ->
+                        result.setValue(Resource.error(e.getMessage(), null)));
     }
 }
