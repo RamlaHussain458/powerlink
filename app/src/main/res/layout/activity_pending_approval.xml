@@ -1,123 +1,132 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout
+<!--
+    Root is a ScrollView so the card is always fully visible even on small screens.
+    fitsSystemWindows="true" on the root lets the system push content below the
+    status bar automatically — no manual inset listener needed in the Activity.
+-->
+<ScrollView
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
+    android:fillViewport="true"
+    android:fitsSystemWindows="true"
     android:background="@color/md_theme_background">
 
     <LinearLayout
-        android:id="@+id/hero_header"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:minHeight="260dp"
         android:orientation="vertical"
-        android:gravity="center"
-        android:paddingTop="24dp"
-        android:paddingBottom="56dp"
-        android:background="@drawable/bg_hero_gradient">
+        android:minHeight="100dp">
 
+        <!-- ── Hero gradient header ── -->
+        <LinearLayout
+            android:id="@+id/hero_header"
+            android:layout_width="match_parent"
+            android:layout_height="220dp"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:background="@drawable/bg_hero_gradient">
+
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="100dp"
+                android:layout_height="100dp"
+                app:cardCornerRadius="50dp"
+                app:cardBackgroundColor="#33FFFFFF"
+                app:cardElevation="0dp">
+
+                <ImageView
+                    android:id="@+id/iv_icon"
+                    android:layout_width="56dp"
+                    android:layout_height="56dp"
+                    android:layout_gravity="center"
+                    android:src="@drawable/ic_pending"
+                    app:tint="#FFFFFF"
+                    android:contentDescription="Pending"/>
+
+            </com.google.android.material.card.MaterialCardView>
+
+        </LinearLayout>
+
+        <!-- ── Content card — sits flush below the header, no overlap ── -->
         <com.google.android.material.card.MaterialCardView
-            android:layout_width="96dp"
-            android:layout_height="96dp"
-            app:cardCornerRadius="48dp"
-            app:cardBackgroundColor="#33FFFFFF"
-            app:cardElevation="0dp">
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="20dp"
+            android:layout_marginEnd="20dp"
+            android:layout_marginTop="-32dp"
+            android:layout_marginBottom="32dp"
+            app:cardCornerRadius="24dp"
+            app:cardBackgroundColor="@color/md_theme_surfaceContainerLow"
+            app:cardElevation="6dp">
 
-            <ImageView
-                android:id="@+id/iv_icon"
-                android:layout_width="52dp"
-                android:layout_height="52dp"
-                android:layout_gravity="center"
-                android:src="@drawable/ic_pending"
-                app:tint="#FFFFFF"
-                android:contentDescription="Pending"/>
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="28dp"
+                android:gravity="center">
+
+                <!-- Title -->
+                <TextView
+                    android:id="@+id/tv_title"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Pending Approval"
+                    android:textSize="26sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/md_theme_onSurface"
+                    android:layout_marginBottom="12dp"/>
+
+                <!-- Message -->
+                <TextView
+                    android:id="@+id/tv_message"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Your provider account is currently under review. We'll notify you as soon as it's approved."
+                    android:textSize="15sp"
+                    android:textColor="@color/md_theme_onSurfaceVariant"
+                    android:gravity="center"
+                    android:lineSpacingExtra="4dp"
+                    android:layout_marginBottom="24dp"/>
+
+                <!-- Status badge -->
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    app:cardCornerRadius="20dp"
+                    app:cardBackgroundColor="#FFF8E1"
+                    app:cardElevation="0dp"
+                    android:layout_marginBottom="28dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="⏳  Under Review"
+                        android:textSize="13sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/status_pending"
+                        android:paddingHorizontal="16dp"
+                        android:paddingVertical="8dp"/>
+
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- Logout button -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_logout"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="52dp"
+                    android:text="Logout"
+                    app:cornerRadius="14dp"
+                    app:icon="@drawable/ic_logout"
+                    app:iconGravity="textStart"
+                    app:strokeColor="@color/md_theme_outline"/>
+
+            </LinearLayout>
+
         </com.google.android.material.card.MaterialCardView>
 
     </LinearLayout>
 
-    <androidx.core.widget.NestedScrollView
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:padding="24dp"
-            android:gravity="center_horizontal">
-
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="-36dp"
-                app:cardCornerRadius="24dp"
-                app:cardBackgroundColor="@color/md_theme_surfaceContainerLow"
-                app:cardElevation="4dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="28dp"
-                    android:gravity="center">
-
-                    <TextView
-                        android:id="@+id/tv_title"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Pending Approval"
-                        android:textSize="26sp"
-                        android:textStyle="bold"
-                        android:textColor="@color/md_theme_onSurface"
-                        android:layout_marginBottom="12dp"/>
-
-                    <TextView
-                        android:id="@+id/tv_message"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="Your provider account is currently under review. We'll notify you as soon as it's approved."
-                        android:textSize="15sp"
-                        android:textColor="@color/md_theme_onSurfaceVariant"
-                        android:gravity="center"
-                        android:lineSpacingExtra="4dp"
-                        android:layout_marginBottom="28dp"/>
-
-                    <com.google.android.material.card.MaterialCardView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        app:cardCornerRadius="20dp"
-                        app:cardBackgroundColor="#FFF8E1"
-                        app:cardElevation="0dp"
-                        android:layout_marginBottom="28dp">
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="⏳  Under Review"
-                            android:textSize="13sp"
-                            android:textStyle="bold"
-                            android:textColor="@color/status_pending"
-                            android:paddingHorizontal="16dp"
-                            android:paddingVertical="8dp"/>
-                    </com.google.android.material.card.MaterialCardView>
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_logout"
-                        style="@style/Widget.Material3.Button.OutlinedButton"
-                        android:layout_width="match_parent"
-                        android:layout_height="52dp"
-                        android:text="Logout"
-                        app:cornerRadius="14dp"
-                        app:icon="@drawable/ic_logout"
-                        app:iconGravity="textStart"
-                        app:strokeColor="@color/md_theme_outline"/>
-
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-
-        </LinearLayout>
-    </androidx.core.widget.NestedScrollView>
-
-</LinearLayout>
+</ScrollView>

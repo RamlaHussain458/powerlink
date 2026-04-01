@@ -23,7 +23,7 @@ public class AuthViewModel extends AndroidViewModel {
     public SingleLiveEvent<Resource<String>> registerResult = new SingleLiveEvent<>();
     public SingleLiveEvent<Resource<String>> googleSignInResult = new SingleLiveEvent<>();
     public SingleLiveEvent<Resource<String>> roleResult = new SingleLiveEvent<>();
-
+    public SingleLiveEvent<Resource<String>> linkResult = new SingleLiveEvent<>();
 
     public MutableLiveData<Resource<User>> userData = new MutableLiveData<>();
     public MutableLiveData<Resource<Provider>> providerData = new MutableLiveData<>();
@@ -51,8 +51,9 @@ public class AuthViewModel extends AndroidViewModel {
         authRepository.registerProvider(name, email, phone, businessName, password, registerResult);
     }
 
-    public void signInWithGoogle(AuthCredential credential) {
-        authRepository.signInWithCredential(credential, googleSignInResult);
+
+    public void signInWithGoogle(String email, AuthCredential credential) {
+        authRepository.signInWithCredential(email, credential, googleSignInResult);
     }
 
     public void determineRole(String uid) {
@@ -79,8 +80,11 @@ public class AuthViewModel extends AndroidViewModel {
         authRepository.logout();
     }
 
-
     public void signOutSilently() {
         authRepository.signOutSilently();
+    }
+
+    public void linkGoogleToExistingAccount(String email, String password, AuthCredential googleCred) {
+        authRepository.linkGoogleToExistingAccount(email, password, googleCred, linkResult);
     }
 }
