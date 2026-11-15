@@ -1,17 +1,23 @@
 package lk.ramla.powerlink.ui.auth;
 
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
 
-import lk.ramla.powerlink.utils.PLToast;
-
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.view.WindowCompat;
 import androidx.lifecycle.ViewModelProvider;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.regex.Pattern;
 
 import lk.ramla.powerlink.databinding.ActivityRegisterBinding;
+import lk.ramla.powerlink.utils.Constants;
+import lk.ramla.powerlink.utils.DocumentUploader;
+import lk.ramla.powerlink.utils.PLToast;
 import lk.ramla.powerlink.viewmodel.AuthViewModel;
 
 public class RegisterActivity extends AppCompatActivity {
@@ -41,6 +47,38 @@ public class RegisterActivity extends AppCompatActivity {
 
     private ActivityRegisterBinding binding;
     private AuthViewModel authViewModel;
+
+    // Verification documents picked by a provider (uploaded on Register)
+    private final List<Uri> selectedDocs = new ArrayList<>();
+
+    private final ActivityResultLauncher<String[]> docPicker =
+            registerForActivityResult(new ActivityResultContracts.OpenMultipleDocuments(), uris -> {
+                if (uris == null || uris.isEmpty()) return;
+                String problem = null;
+                for (Uri uri : uris) {
+                    if (selectedDocs.contains(uri)) continue;
+                    if (selectedDocs.size() >= Constants.MAX_VERIFICATION_DOCS) {
+                        problem = "You can attach up to " + Constants.MAX_VERIFICATION_DOCS + " files.";
+                        break;
+                    }
+                    DocumentUploader.FileInfo info = DocumentUploader.getFileInfo(this, uri);
+                    if (info.size > Constants.MAX_VERIFICATION_DOC_BYTES) {
+                        problem = "\"" + info.name + "\" is larger than 5 MB and was skipped.";
+                        continue;
+                    }
+                    try {
+                        getContentResolver().takePersistableUriPermission(
+                                uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    } catch (Exception ignored) {
+                    }
+                    selectedDocs.add(uri);
+                }
+                renderSelectedDocs();
+                if (problem != null) {
+                    binding.tvDocsError.setText(problem);
+                    binding.tvDocsError.setVisibility(View.VISIBLE);
+                }
+            });
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -78,7 +116,8 @@ public class RegisterActivity extends AppCompatActivity {
 
             setLoading(true);
             if (isProvider) {
-                authViewModel.registerProvider(name, email, phone, businessName, password);
+                authViewModel.registerProvider(name, email, phone, businessName, password,
+                        new ArrayList<>(selectedDocs));
             } else {
                 authViewModel.registerUser(name, email, phone, password);
             }
@@ -89,10 +128,23 @@ public class RegisterActivity extends AppCompatActivity {
         binding.rgRole.setOnCheckedChangeListener((group, checkedId) -> {
             if (checkedId == binding.rbProvider.getId()) {
                 binding.tilBusinessName.setVisibility(View.VISIBLE);
+                binding.llDocumentsSection.setVisibility(View.VISIBLE);
             } else {
                 binding.tilBusinessName.setVisibility(View.GONE);
                 binding.tilBusinessName.setError(null);
+                binding.llDocumentsSection.setVisibility(View.GONE);
             }
+        });
+
+        binding.btnAttachDocs.setOnClickListener(v -> {
+            binding.tvDocsError.setVisibility(View.GONE);
+            docPicker.launch(new String[]{"image/*", "application/pdf"});
+        });
+
+        binding.tvDocsClear.setOnClickListener(v -> {
+            selectedDocs.clear();
+            binding.tvDocsError.setVisibility(View.GONE);
+            renderSelectedDocs();
         });
     }
 
@@ -190,9 +242,34 @@ public class RegisterActivity extends AppCompatActivity {
             } else {
                 binding.tilBusinessName.setError(null);
             }
+
+            if (selectedDocs.isEmpty()) {
+                binding.tvDocsError.setText("Please attach at least one verification document");
+                binding.tvDocsError.setVisibility(View.VISIBLE);
+                valid = false;
+            } else {
+                binding.tvDocsError.setVisibility(View.GONE);
+            }
         }
 
         return valid;
+    }
+
+    private void renderSelectedDocs() {
+        if (selectedDocs.isEmpty()) {
+            binding.tvDocsList.setVisibility(View.GONE);
+            binding.tvDocsClear.setVisibility(View.GONE);
+            binding.btnAttachDocs.setText("Attach documents");
+            return;
+        }
+        StringBuilder sb = new StringBuilder();
+        for (Uri uri : selectedDocs) {
+            sb.append("\u2022 ").append(DocumentUploader.getFileInfo(this, uri).name).append("\n");
+        }
+        binding.tvDocsList.setText(sb.toString().trim());
+        binding.tvDocsList.setVisibility(View.VISIBLE);
+        binding.tvDocsClear.setVisibility(View.VISIBLE);
+        binding.btnAttachDocs.setText("Add more documents (" + selectedDocs.size() + " attached)");
     }
 
     private void setLoading(boolean loading) {

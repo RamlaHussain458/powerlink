@@ -52,6 +52,13 @@ public class AuthViewModel extends AndroidViewModel {
     }
 
 
+    public void registerProvider(String name, String email, String phone, String businessName,
+                                 String password, java.util.List<android.net.Uri> documents) {
+        authRepository.registerProvider(getApplication(), name, email, phone, businessName,
+                password, documents, registerResult);
+    }
+
+
     public void signInWithGoogle(String email, AuthCredential credential) {
         authRepository.signInWithCredential(email, credential, googleSignInResult);
     }
