@@ -29,4 +29,10 @@ public class Constants {
     public static final String EXTRA_EDIT_MODE = "extra_edit_mode";
 
     public static final String FIELD_FCM_TOKEN = "fcmToken";
+
+    // Provider verification documents
+    public static final String COLLECTION_VERIFICATION_DOCS = "documents";
+    public static final String STORAGE_PROVIDER_DOCS = "provider_documents";
+    public static final int MAX_VERIFICATION_DOCS = 5;
+    public static final long MAX_VERIFICATION_DOC_BYTES = 5L * 1024 * 1024; // 5 MB each
 }

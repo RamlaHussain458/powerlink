@@ -17,6 +17,8 @@ import java.util.List;
 import java.util.Map;
 
 import lk.ramla.powerlink.model.Provider;
+import lk.ramla.powerlink.utils.Constants;
+import lk.ramla.powerlink.utils.DocumentUploader;
 import lk.ramla.powerlink.utils.OfflineCacheManager;
 import lk.ramla.powerlink.utils.Resource;
 import lk.ramla.powerlink.utils.SessionManager;
@@ -149,5 +151,48 @@ public class ProviderRepository {
                     result.setValue(Resource.success(true));
                 })
                 .addOnFailureListener(e -> result.setValue(Resource.error(e.getMessage(), null)));
+    }
+
+
+    /**
+     * Adds verification documents for an existing provider (used from the
+     * "Pending approval" screen, e.g. providers who registered before document
+     * upload existed, or who want to send more proof).
+     */
+    public void addVerificationDocuments(Context context, String uid, List<Uri> uris,
+                                         MutableLiveData<Resource<Boolean>> result) {
+        result.setValue(Resource.loading(null));
+        DocumentUploader.uploadAll(context, uid, uris, new DocumentUploader.Callback() {
+            @Override
+            public void onSuccess(List<Map<String, Object>> uploadedDocs) {
+                com.google.firebase.firestore.DocumentReference providerRef =
+                        db.collection("providers").document(uid);
+                com.google.firebase.firestore.WriteBatch batch = db.batch();
+                for (Map<String, Object> d : uploadedDocs) {
+                    batch.set(providerRef.collection(Constants.COLLECTION_VERIFICATION_DOCS)
+                            .document((String) d.get("id")), d);
+                }
+                batch.update(providerRef,
+                        "documentsSubmitted", true,
+                        "documentCount", com.google.firebase.firestore.FieldValue
+                                .increment(uploadedDocs.size()));
+                batch.commit()
+                        .addOnSuccessListener(u -> result.setValue(Resource.success(true)))
+                        .addOnFailureListener(e -> {
+                            for (Map<String, Object> d : uploadedDocs) {
+                                Object path = d.get("storagePath");
+                                if (path instanceof String) {
+                                    storage.getReference().child((String) path).delete();
+                                }
+                            }
+                            result.setValue(Resource.error(e.getMessage(), null));
+                        });
+            }
+
+            @Override
+            public void onError(String message) {
+                result.setValue(Resource.error(message, null));
+            }
+        });
     }
 }

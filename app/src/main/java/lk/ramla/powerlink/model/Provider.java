@@ -23,6 +23,11 @@ public class Provider {
     private int totalRatings;
     private Timestamp createdAt;
 
+    // Verification documents (the files themselves live in Storage and in the
+    // private providers/{uid}/documents subcollection; these are just summary flags)
+    private boolean documentsSubmitted;
+    private int documentCount;
+
     public Provider() {
     }
 
@@ -159,6 +164,22 @@ public class Provider {
     public void setAddress(String address) {
         this.address = address;
         this.location = address;
+    }
+
+    public boolean isDocumentsSubmitted() {
+        return documentsSubmitted;
+    }
+
+    public void setDocumentsSubmitted(boolean documentsSubmitted) {
+        this.documentsSubmitted = documentsSubmitted;
+    }
+
+    public int getDocumentCount() {
+        return documentCount;
+    }
+
+    public void setDocumentCount(int documentCount) {
+        this.documentCount = documentCount;
     }
 
     public boolean hasLocation() {

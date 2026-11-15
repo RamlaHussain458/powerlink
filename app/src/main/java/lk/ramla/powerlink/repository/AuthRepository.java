@@ -9,13 +9,15 @@ import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.FirebaseFirestore;
 
-import lk.ramla.powerlink.model.Provider;
-import lk.ramla.powerlink.model.User;
-import lk.ramla.powerlink.utils.Resource;
-
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+
+import lk.ramla.powerlink.model.Provider;
+import lk.ramla.powerlink.model.User;
+import lk.ramla.powerlink.utils.Constants;
+import lk.ramla.powerlink.utils.DocumentUploader;
+import lk.ramla.powerlink.utils.Resource;
 
 public class AuthRepository {
 
@@ -97,6 +99,79 @@ public class AuthRepository {
                 })
                 .addOnFailureListener(e ->
                         result.setValue(Resource.error(e.getMessage(), null)));
+    }
+
+    /**
+     * Provider registration WITH verification documents.
+     * Flow: create auth account -> upload documents -> write provider doc + document
+     * records in one batch -> sign out. If anything fails after the account was created,
+     * the account (and any uploaded files) are removed so the person can simply retry
+     * with the same email.
+     */
+    public void registerProvider(android.content.Context context,
+                                 String name, String email, String phone,
+                                 String businessName, String password,
+                                 List<android.net.Uri> documents,
+                                 MutableLiveData<Resource<String>> result) {
+        result.setValue(Resource.loading(null));
+        firebaseAuth.createUserWithEmailAndPassword(email, password)
+                .addOnSuccessListener(authResult -> {
+                    FirebaseUser fbUser = authResult.getUser();
+                    String uid = fbUser.getUid();
+
+                    DocumentUploader.uploadAll(context, uid, documents,
+                            new DocumentUploader.Callback() {
+                                @Override
+                                public void onSuccess(List<Map<String, Object>> uploadedDocs) {
+                                    Provider provider = new Provider(
+                                            uid, name, email, phone, businessName, "", "", "pending");
+                                    provider.setCreatedAt(Timestamp.now());
+                                    provider.setDocumentsSubmitted(true);
+                                    provider.setDocumentCount(uploadedDocs.size());
+
+                                    com.google.firebase.firestore.WriteBatch batch = db.batch();
+                                    com.google.firebase.firestore.DocumentReference providerRef =
+                                            db.collection("providers").document(uid);
+                                    batch.set(providerRef, provider);
+                                    for (Map<String, Object> d : uploadedDocs) {
+                                        batch.set(providerRef
+                                                        .collection(Constants.COLLECTION_VERIFICATION_DOCS)
+                                                        .document((String) d.get("id")),
+                                                d);
+                                    }
+                                    batch.commit()
+                                            .addOnSuccessListener(unused -> {
+                                                firebaseAuth.signOut();
+                                                result.setValue(Resource.success("provider"));
+                                            })
+                                            .addOnFailureListener(e -> {
+                                                deleteUploadedFiles(uploadedDocs);
+                                                fbUser.delete();
+                                                firebaseAuth.signOut();
+                                                result.setValue(Resource.error(e.getMessage(), null));
+                                            });
+                                }
+
+                                @Override
+                                public void onError(String message) {
+                                    fbUser.delete();
+                                    firebaseAuth.signOut();
+                                    result.setValue(Resource.error(message, null));
+                                }
+                            });
+                })
+                .addOnFailureListener(e ->
+                        result.setValue(Resource.error(e.getMessage(), null)));
+    }
+
+    private void deleteUploadedFiles(List<Map<String, Object>> docs) {
+        for (Map<String, Object> d : docs) {
+            Object path = d.get("storagePath");
+            if (path instanceof String) {
+                com.google.firebase.storage.FirebaseStorage.getInstance()
+                        .getReference().child((String) path).delete();
+            }
+        }
     }
 
 
