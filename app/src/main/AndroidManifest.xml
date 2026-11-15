@@ -24,7 +24,6 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.PowerLink">
-
         <meta-data
             android:name="com.google.android.geo.API_KEY"
             android:value="${MAPS_API_KEY}" />
@@ -75,6 +74,11 @@
             android:name=".ui.user.ProviderDetailActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustPan" />
+        <activity
+            android:name=".ui.user.AllEquipmentActivity"
+            android:exported="false"
+            android:label="All Equipment"
+            android:parentActivityName=".ui.user.UserDashboardActivity" />
         <activity
             android:name=".ui.common.PendingApprovalActivity"
             android:exported="false" />
