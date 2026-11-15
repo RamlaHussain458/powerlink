@@ -111,6 +111,37 @@
 
                 </com.google.android.material.card.MaterialCardView>
 
+                <!-- Verification documents status + upload -->
+                <TextView
+                    android:id="@+id/tv_docs_status"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:textSize="13sp"
+                    android:textColor="@color/md_theme_onSurfaceVariant"
+                    android:layout_marginBottom="10dp"
+                    android:visibility="gone"/>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_upload_docs"
+                    style="@style/Widget.Material3.Button.TonalButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="52dp"
+                    android:text="Upload verification documents"
+                    android:layout_marginBottom="12dp"
+                    app:cornerRadius="14dp"
+                    app:icon="@drawable/ic_upload"
+                    app:iconGravity="textStart"
+                    android:visibility="gone"/>
+
+                <android.widget.ProgressBar
+                    android:id="@+id/progress_docs"
+                    style="?android:attr/progressBarStyleSmall"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="12dp"
+                    android:visibility="gone"/>
+
                 <!-- Logout button -->
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_logout"

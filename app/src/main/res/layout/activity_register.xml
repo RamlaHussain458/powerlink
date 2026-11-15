@@ -173,6 +173,72 @@
                             android:imeOptions="actionNext"/>
                     </com.google.android.material.textfield.TextInputLayout>
 
+                    <!-- Provider verification documents (shown only for providers) -->
+                    <LinearLayout
+                        android:id="@+id/ll_documents_section"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:layout_marginTop="14dp"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Verification documents"
+                            android:textSize="14sp"
+                            android:textStyle="bold"
+                            android:textColor="@color/md_theme_onSurface"/>
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="Upload proof of your business, e.g. business registration or your ID (images or PDF, up to 5 files, 5 MB each). An admin reviews these before approving your account."
+                            android:textSize="12sp"
+                            android:textColor="@color/md_theme_onSurfaceVariant"/>
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_attach_docs"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="match_parent"
+                            android:layout_height="48dp"
+                            android:layout_marginTop="8dp"
+                            android:text="Attach documents"
+                            app:cornerRadius="12dp"
+                            app:icon="@drawable/ic_upload"
+                            app:iconGravity="textStart"/>
+
+                        <TextView
+                            android:id="@+id/tv_docs_list"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:textSize="12sp"
+                            android:textColor="@color/md_theme_onSurface"
+                            android:visibility="gone"/>
+
+                        <TextView
+                            android:id="@+id/tv_docs_error"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:textSize="12sp"
+                            android:textColor="@color/md_theme_error"
+                            android:visibility="gone"/>
+
+                        <TextView
+                            android:id="@+id/tv_docs_clear"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:padding="4dp"
+                            android:text="Clear selection"
+                            android:textSize="12sp"
+                            android:textColor="@color/md_theme_primary"
+                            android:visibility="gone"/>
+                    </LinearLayout>
+
                     <com.google.android.material.textfield.TextInputLayout
                         android:id="@+id/til_password"
                         style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
