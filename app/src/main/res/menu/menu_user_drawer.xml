@@ -12,6 +12,10 @@
             android:icon="@drawable/ic_bookings"
             android:title="My Bookings" />
         <item
+            android:id="@+id/drawer_all_equipment"
+            android:icon="@drawable/ic_equipment"
+            android:title="All Equipment" />
+        <item
             android:id="@+id/drawer_map"
             android:icon="@drawable/ic_location"
             android:title="Browse Map" />

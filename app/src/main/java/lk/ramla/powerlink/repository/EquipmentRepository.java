@@ -11,12 +11,13 @@ import com.google.firebase.firestore.QueryDocumentSnapshot;
 import com.google.firebase.storage.FirebaseStorage;
 import com.google.firebase.storage.StorageReference;
 
-import lk.ramla.powerlink.model.Equipment;
-import lk.ramla.powerlink.utils.Resource;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+
+import lk.ramla.powerlink.model.Equipment;
+import lk.ramla.powerlink.model.EquipmentListing;
+import lk.ramla.powerlink.utils.Resource;
 
 public class EquipmentRepository {
 
@@ -218,6 +219,55 @@ public class EquipmentRepository {
                         list.add(doc.toObject(Equipment.class));
                     }
                     result.setValue(Resource.success(list));
+                })
+                .addOnFailureListener(e -> result.setValue(Resource.error(e.getMessage(), null)));
+    }
+
+
+    /**
+     * Flat list of every AVAILABLE equipment item across all APPROVED providers
+     * (not grouped by provider). Uses a collection-group query on "equipment" with no
+     * filters, so no extra Firestore index is needed; filtering happens here.
+     */
+    public void getAllListings(MutableLiveData<Resource<List<EquipmentListing>>> result) {
+        result.setValue(Resource.loading(null));
+        db.collection("providers")
+                .whereEqualTo("status", "approved")
+                .get()
+                .addOnSuccessListener(providerSnap -> {
+                    java.util.Map<String, String> approved = new java.util.HashMap<>();
+                    for (QueryDocumentSnapshot p : providerSnap) {
+                        String name = p.getString("businessName");
+                        approved.put(p.getId(), name != null ? name : "");
+                    }
+                    db.collectionGroup("equipment")
+                            .get()
+                            .addOnSuccessListener(eqSnap -> {
+                                List<EquipmentListing> list = new ArrayList<>();
+                                for (QueryDocumentSnapshot doc : eqSnap) {
+                                    Equipment e = doc.toObject(Equipment.class);
+                                    if (e.getEquipmentId() == null) e.setEquipmentId(doc.getId());
+                                    if (e.getProviderId() == null
+                                            && doc.getReference().getParent().getParent() != null) {
+                                        e.setProviderId(doc.getReference().getParent().getParent().getId());
+                                    }
+                                    if (!e.isAvailable()) continue;
+                                    String providerName = approved.get(e.getProviderId());
+                                    if (providerName == null) continue; // provider not approved
+                                    list.add(new EquipmentListing(e, providerName));
+                                }
+                                java.util.Collections.sort(list, (a, b) -> {
+                                    Timestamp ta = a.getEquipment().getCreatedAt();
+                                    Timestamp tb = b.getEquipment().getCreatedAt();
+                                    if (ta == null && tb == null) return 0;
+                                    if (ta == null) return 1;
+                                    if (tb == null) return -1;
+                                    return tb.compareTo(ta);
+                                });
+                                result.setValue(Resource.success(list));
+                            })
+                            .addOnFailureListener(e ->
+                                    result.setValue(Resource.error(e.getMessage(), null)));
                 })
                 .addOnFailureListener(e -> result.setValue(Resource.error(e.getMessage(), null)));
     }
