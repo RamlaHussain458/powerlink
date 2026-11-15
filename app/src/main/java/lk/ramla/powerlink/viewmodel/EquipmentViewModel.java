@@ -7,11 +7,12 @@ import androidx.annotation.NonNull;
 import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.MutableLiveData;
 
+import java.util.List;
+
 import lk.ramla.powerlink.model.Equipment;
+import lk.ramla.powerlink.model.EquipmentListing;
 import lk.ramla.powerlink.repository.EquipmentRepository;
 import lk.ramla.powerlink.utils.Resource;
-
-import java.util.List;
 
 public class EquipmentViewModel extends AndroidViewModel {
 
@@ -21,6 +22,7 @@ public class EquipmentViewModel extends AndroidViewModel {
     public final MutableLiveData<Resource<List<Equipment>>> equipmentList = new MutableLiveData<>();
     public final MutableLiveData<Resource<Boolean>> updateResult = new MutableLiveData<>();
     public final MutableLiveData<Resource<Boolean>> deleteResult = new MutableLiveData<>();
+    public final MutableLiveData<Resource<List<EquipmentListing>>> allListings = new MutableLiveData<>();
 
 
     private boolean isDashboardViewModel = false;
@@ -39,6 +41,11 @@ public class EquipmentViewModel extends AndroidViewModel {
 
     public void loadEquipmentForProvider(String providerId) {
         repository.getEquipmentForProvider(providerId, equipmentList);
+    }
+
+
+    public void loadAllEquipment() {
+        repository.getAllListings(allListings);
     }
 
 

@@ -588,7 +588,6 @@
 package lk.ramla.powerlink.ui.user;
 
 import android.Manifest;
-import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
@@ -641,7 +640,6 @@ import lk.ramla.powerlink.ui.map.ProvidersMapActivity;
 import lk.ramla.powerlink.ui.settings.SettingsActivity;
 import lk.ramla.powerlink.ui.sos.SosActivity;
 import lk.ramla.powerlink.utils.CartManager;
-import lk.ramla.powerlink.utils.PLToast;
 import lk.ramla.powerlink.viewmodel.AuthViewModel;
 import lk.ramla.powerlink.viewmodel.ProviderViewModel;
 
@@ -1127,6 +1125,9 @@ public class UserDashboardActivity extends AppCompatActivity
 
         } else if (id == R.id.drawer_cart) {
             openCart();
+
+        } else if (id == R.id.drawer_all_equipment) {
+            startActivity(new Intent(this, AllEquipmentActivity.class));
 
         } else if (id == R.id.drawer_map) {
             openProvidersMap();
