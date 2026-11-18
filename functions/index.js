@@ -152,3 +152,110 @@ exports.onBookingStatusChanged = onDocumentUpdated(
     }
   }
 );
+
+// ===========================================================================
+// ACCOUNT CLEAN-UP  (admin panel: delete accounts, remove orphaned profiles)
+// ===========================================================================
+const { onCall, HttpsError } = require("firebase-functions/v2/https");
+// Auth triggers only exist in the v1 SDK; it can live alongside the v2 functions above.
+const functionsV1 = require("firebase-functions/v1");
+
+/**
+ * Removes everything that belongs to one account in Firestore + Storage:
+ *   users/{uid}, providers/{uid} (including equipment + verification documents
+ *   subcollections), and the provider's Storage folders.
+ * Bookings are kept on purpose as booking history.
+ */
+async function purgeAccountData(uid) {
+  await db.recursiveDelete(db.collection("users").doc(uid));
+  await db.recursiveDelete(db.collection("providers").doc(uid));
+
+  const bucket = admin.storage().bucket();
+  for (const prefix of [`provider_documents/${uid}/`, `equipment/${uid}/`,
+                        `provider_profiles/${uid}`, `user_profiles/${uid}`]) {
+    try {
+      await bucket.deleteFiles({ prefix });
+    } catch (err) {
+      console.error(`Storage cleanup failed for ${prefix}:`, err.message);
+    }
+  }
+}
+
+async function assertAdmin(request) {
+  if (!request.auth) {
+    throw new HttpsError("unauthenticated", "Sign in first.");
+  }
+  const snap = await db.collection("users").doc(request.auth.uid).get();
+  if (!snap.exists || snap.data().role !== "admin") {
+    throw new HttpsError("permission-denied", "Admins only.");
+  }
+}
+
+// When an account is deleted from Firebase Authentication (console or SDK),
+// automatically remove its Firestore profile + files too.
+exports.onAuthUserDeleted = functionsV1.auth.user().onDelete(async (user) => {
+  await purgeAccountData(user.uid);
+  console.log(`Cleaned up data for deleted auth user ${user.uid}`);
+});
+
+// Admin panel "Delete" button: removes the Auth account AND the Firestore data.
+exports.adminDeleteAccount = onCall(async (request) => {
+  await assertAdmin(request);
+  const uid = request.data && request.data.uid;
+  if (!uid || typeof uid !== "string") {
+    throw new HttpsError("invalid-argument", "uid is required.");
+  }
+  if (uid === request.auth.uid) {
+    throw new HttpsError("failed-precondition", "You cannot delete your own account.");
+  }
+  const target = await db.collection("users").doc(uid).get();
+  if (target.exists && target.data().role === "admin") {
+    throw new HttpsError("failed-precondition", "Admin accounts cannot be deleted here.");
+  }
+  try {
+    await admin.auth().deleteUser(uid);
+  } catch (err) {
+    if (err.code !== "auth/user-not-found") throw new HttpsError("internal", err.message);
+  }
+  // The onDelete trigger also fires, but purge directly so it works even when
+  // the Auth account was already gone.
+  await purgeAccountData(uid);
+  return { ok: true };
+});
+
+// Finds users/providers documents whose Auth account no longer exists.
+// { dryRun: true } only lists them; { dryRun: false } deletes them.
+exports.cleanupOrphanedAccounts = onCall(async (request) => {
+  await assertAdmin(request);
+  const dryRun = !(request.data && request.data.dryRun === false);
+
+  // Every uid that still exists in Firebase Authentication
+  const authUids = new Set();
+  let pageToken;
+  do {
+    const page = await admin.auth().listUsers(1000, pageToken);
+    page.users.forEach((u) => authUids.add(u.uid));
+    pageToken = page.pageToken;
+  } while (pageToken);
+
+  const orphans = [];
+  for (const col of ["users", "providers"]) {
+    const snap = await db.collection(col).get();
+    snap.forEach((d) => {
+      const data = d.data();
+      if (authUids.has(d.id)) return;
+      if (col === "users" && data.role === "admin") return; // never touch admins
+      orphans.push({
+        uid: d.id,
+        collection: col,
+        name: data.businessName || data.name || "",
+        email: data.email || "",
+      });
+    });
+  }
+
+  if (!dryRun) {
+    for (const o of orphans) await purgeAccountData(o.uid);
+  }
+  return { dryRun, count: orphans.length, orphans };
+});

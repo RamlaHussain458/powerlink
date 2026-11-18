@@ -15,14 +15,17 @@ import androidx.core.util.Pair;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
+import com.google.android.material.chip.Chip;
 import com.google.android.material.datepicker.CalendarConstraints;
 import com.google.android.material.datepicker.DateValidatorPointForward;
 import com.google.android.material.datepicker.MaterialDatePicker;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Date;
 import java.util.List;
+import java.util.TreeSet;
 import java.util.Locale;
 import java.util.TimeZone;
 
@@ -52,6 +55,13 @@ public class AllEquipmentActivity extends AppCompatActivity {
 
     private List<EquipmentListing> allItems = new ArrayList<>();
 
+    // Filter + sort state
+    private String selectedType = null; // null = all types
+    private int sortMode = 0;
+    private static final String[] SORT_LABELS = {
+            "Newest", "Price: low to high", "Price: high to low", "Name: A to Z"
+    };
+
     private final ActivityResultLauncher<Intent> checkoutLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
                 if (result.getResultCode() == Activity.RESULT_OK) {
@@ -74,6 +84,17 @@ public class AllEquipmentActivity extends AppCompatActivity {
         adapter = new AllEquipmentAdapter(this::showDatePicker, this::handleAddToCart);
         binding.rvEquipment.setLayoutManager(new LinearLayoutManager(this));
         binding.rvEquipment.setAdapter(adapter);
+
+        binding.tvSort.setOnClickListener(v ->
+                new AlertDialog.Builder(this)
+                        .setTitle("Sort by")
+                        .setSingleChoiceItems(SORT_LABELS, sortMode, (dialog, which) -> {
+                            sortMode = which;
+                            binding.tvSort.setText("Sort: " + SORT_LABELS[which] + " \u25BE");
+                            applyFilter(currentQuery());
+                            dialog.dismiss();
+                        })
+                        .show());
 
         binding.fabCart.setOnClickListener(v ->
                 startActivity(new Intent(this, CartActivity.class)));
@@ -101,8 +122,8 @@ public class AllEquipmentActivity extends AppCompatActivity {
             binding.progressBar.setVisibility(View.GONE);
             if (resource.isSuccess() && resource.data != null) {
                 allItems = resource.data;
-                applyFilter(binding.etSearch.getText() != null
-                        ? binding.etSearch.getText().toString() : "");
+                buildTypeChips();
+                applyFilter(currentQuery());
             } else if (resource.isError()) {
                 binding.tvEmpty.setText("Couldn't load equipment.\n" + resource.message);
                 binding.tvEmpty.setVisibility(View.VISIBLE);
@@ -119,11 +140,54 @@ public class AllEquipmentActivity extends AppCompatActivity {
         updateFabCartBadge();
     }
 
+    private String currentQuery() {
+        return binding.etSearch.getText() != null
+                ? binding.etSearch.getText().toString() : "";
+    }
+
+    /** One chip per equipment type found in the data, plus "All". */
+    private void buildTypeChips() {
+        binding.chipGroupTypes.removeAllViews();
+        binding.chipGroupTypes.setOnCheckedStateChangeListener(null);
+
+        TreeSet<String> types = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        for (EquipmentListing l : allItems) {
+            String t = l.getEquipment().getType();
+            if (t != null && !t.trim().isEmpty()) types.add(t.trim());
+        }
+
+        addTypeChip("All", null, selectedType == null);
+        for (String t : types) {
+            addTypeChip(t, t, t.equalsIgnoreCase(selectedType));
+        }
+
+        binding.chipGroupTypes.setOnCheckedStateChangeListener((group, checkedIds) -> {
+            if (checkedIds.isEmpty()) return;
+            Chip chip = group.findViewById(checkedIds.get(0));
+            selectedType = chip != null ? (String) chip.getTag() : null;
+            applyFilter(currentQuery());
+        });
+    }
+
+    private void addTypeChip(String label, String type, boolean checked) {
+        Chip chip = new Chip(this);
+        chip.setId(View.generateViewId());
+        chip.setText(label);
+        chip.setTag(type);
+        chip.setCheckable(true);
+        chip.setChecked(checked);
+        binding.chipGroupTypes.addView(chip);
+    }
+
     private void applyFilter(String query) {
         String q = query == null ? "" : query.trim().toLowerCase(Locale.getDefault());
         List<EquipmentListing> filtered = new ArrayList<>();
         for (EquipmentListing l : allItems) {
             Equipment e = l.getEquipment();
+            if (selectedType != null && !selectedType.equalsIgnoreCase(
+                    e.getType() == null ? "" : e.getType().trim())) {
+                continue;
+            }
             if (q.isEmpty()
                     || contains(e.getName(), q)
                     || contains(e.getType(), q)
@@ -131,6 +195,28 @@ public class AllEquipmentActivity extends AppCompatActivity {
                 filtered.add(l);
             }
         }
+
+        // allItems already arrives newest first, so sort 0 keeps that order
+        switch (sortMode) {
+            case 1:
+                Collections.sort(filtered, (a, b) -> Double.compare(
+                        a.getEquipment().getPricePerDay(), b.getEquipment().getPricePerDay()));
+                break;
+            case 2:
+                Collections.sort(filtered, (a, b) -> Double.compare(
+                        b.getEquipment().getPricePerDay(), a.getEquipment().getPricePerDay()));
+                break;
+            case 3:
+                Collections.sort(filtered, (a, b) -> {
+                    String na = a.getEquipment().getName() == null ? "" : a.getEquipment().getName();
+                    String nb = b.getEquipment().getName() == null ? "" : b.getEquipment().getName();
+                    return na.compareToIgnoreCase(nb);
+                });
+                break;
+            default:
+                break;
+        }
+
         adapter.submitList(filtered);
         binding.tvCount.setText(filtered.size() + (filtered.size() == 1 ? " item" : " items"));
         if (filtered.isEmpty()) {
