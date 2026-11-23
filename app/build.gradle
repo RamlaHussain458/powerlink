@@ -3,9 +3,15 @@ plugins {
     id 'com.google.gms.google-services'
     id 'com.google.android.libraries.mapsplatform.secrets-gradle-plugin'
 }
-
+//
+//def localProps = new Properties()
+//localProps.load(new FileInputStream(rootProject.file("local.properties")))
 def localProps = new Properties()
-localProps.load(new FileInputStream(rootProject.file("local.properties")))
+def localPropsFile = rootProject.file("local.properties")
+
+if (localPropsFile.exists()) {
+    localProps.load(new FileInputStream(localPropsFile))
+}
 
 android {
     namespace 'lk.ramla.powerlink'
@@ -23,6 +29,8 @@ android {
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
 
         buildConfigField "String", "DIRECTIONS_API_KEY", "\"${localProps['DIRECTIONS_API_KEY']}\""
+        buildConfigField "String", "PAYHERE_MERCHANT_ID", "\"${localProps['PAYHERE_MERCHANT_ID'] ?: ''}\""
+        buildConfigField "String", "PAYHERE_MERCHANT_SECRET", "\"${localProps['PAYHERE_MERCHANT_SECRET'] ?: ''}\""
     }
 
     buildFeatures {

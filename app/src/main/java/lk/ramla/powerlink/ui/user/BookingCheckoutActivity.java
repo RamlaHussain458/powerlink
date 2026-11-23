@@ -35,6 +35,7 @@ import lk.payhere.androidsdk.model.StatusResponse;
 import lk.ramla.powerlink.databinding.ActivityBookingCheckoutBinding;
 import lk.ramla.powerlink.model.BookingDetails;
 import lk.ramla.powerlink.utils.Constants;
+import lk.ramla.powerlink.BuildConfig;
 
 public class BookingCheckoutActivity extends AppCompatActivity {
     private String currentOrderId;
@@ -48,9 +49,8 @@ public class BookingCheckoutActivity extends AppCompatActivity {
     public static final String EXTRA_CART_GRAND_TOTAL = "cart_grand_total";
     public static final String EXTRA_IS_CART_CHECKOUT = "is_cart_checkout";
 
-    private static final String PAYHERE_MERCHANT_ID = "1227014";
-    private static final String PAYHERE_MERCHANT_SECRET = "MjUwMTUxNzQzNjM0MjY5ODcwNTUxMjEwOTI2Mjc4Mjc5Nzc4OTg5NQ==";
-
+    private static final String PAYHERE_MERCHANT_ID = BuildConfig.PAYHERE_MERCHANT_ID;
+    private static final String PAYHERE_MERCHANT_SECRET = BuildConfig.PAYHERE_MERCHANT_SECRET;
     private ActivityBookingCheckoutBinding binding;
     private FirebaseFirestore db;
     private FirebaseAuth auth;
