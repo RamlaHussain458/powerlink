@@ -76,20 +76,20 @@ end of screenshots -->
 ```mermaid
 flowchart LR
     subgraph Clients
-        APP["Android app<br/>customers and providers"]
-        WEB["React admin panel<br/>hosted on Vercel"]
+        APP["Android app"]
+        WEB["React admin panel"]
     end
 
     subgraph Firebase
         AUTH["Authentication"]
-        FS[("Cloud Firestore")]
-        ST[("Cloud Storage")]
-        FN["Cloud Functions<br/>Node.js 22"]
+        FS[("Firestore")]
+        ST[("Storage")]
+        FN["Cloud Functions"]
         FCM["Cloud Messaging"]
     end
 
-    PH["PayHere<br/>payment gateway"]
-    GM["Google Maps<br/>and Directions"]
+    PH["PayHere"]
+    GM["Google Maps"]
 
     APP --> AUTH
     APP --> FS
@@ -99,11 +99,23 @@ flowchart LR
     WEB --> AUTH
     WEB --> FS
     WEB --> ST
-    WEB -->|callable functions| FN
-    FS -->|booking triggers| FN
+    WEB -->|callable| FN
+    FS -->|triggers| FN
     FN --> FCM
-    FCM -->|push notifications| APP
+    FCM -->|push| APP
 ```
+
+| Component | Role |
+| --- | --- |
+| Android app | Customer and provider app (Java) |
+| React admin panel | Provider approval and monitoring, hosted on Vercel |
+| Authentication | Email and password and Google sign-in |
+| Firestore | Users, providers, equipment, bookings and notifications |
+| Storage | Equipment photos, profile photos and verification documents |
+| Cloud Functions | Push notifications and account deletion (Node.js 22) |
+| Cloud Messaging | Delivers push notifications to the app |
+| PayHere | Online payment gateway (sandbox) |
+| Google Maps | Provider map, location picker, Directions API for routes |
 
 The backend is serverless. Clients talk to Firebase directly, and security rules decide what each role can read or write. Cloud Functions handle work that must not run on a device: sending push notifications and deleting accounts with all of their data.
 
@@ -113,13 +125,23 @@ The Android app follows MVVM with a repository layer.
 
 ```mermaid
 flowchart TB
-    UI["UI layer<br/>Activities and Fragments<br/>View Binding"] --> VM["ViewModels<br/>LiveData and Resource wrapper"]
-    VM --> REPO["Repositories<br/>Auth, Provider, Equipment,<br/>Booking, Notification"]
-    REPO --> FB[("Firebase<br/>Auth, Firestore, Storage")]
-    REPO --> CACHE["Offline cache<br/>OfflineCacheManager"]
-    UI --> HELP["Helpers<br/>CartManager, DocumentUploader,<br/>DirectionsHelper"]
-    SVC["Services<br/>Push messaging, SOS"] --> UI
+    UI["UI layer"] --> VM["ViewModels"]
+    VM --> REPO["Repositories"]
+    REPO --> FB[("Firebase")]
+    REPO --> CACHE["Offline cache"]
+    UI --> HELP["Helpers"]
+    SVC["Services"] --> UI
 ```
+
+| Layer | What it contains |
+| --- | --- |
+| UI layer | Activities and Fragments, using View Binding |
+| ViewModels | Hold screen state as LiveData |
+| Repositories | Auth, Provider, Equipment, Booking and Notification data access |
+| Firebase | Authentication, Firestore and Storage |
+| Offline cache | Local copy of provider data (`OfflineCacheManager`) |
+| Helpers | `CartManager`, `DocumentUploader`, `DirectionsHelper` |
+| Services | Push message handling and the SOS feature |
 
 - Screens never talk to Firebase directly. They observe `LiveData` from a ViewModel, which calls a repository.
 - Results are wrapped in a `Resource` type with loading, success and error states, so every screen handles all three the same way.
