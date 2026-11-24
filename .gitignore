@@ -13,3 +13,7 @@
 .externalNativeBuild
 .cxx
 local.properties
+.idea/
+app/google-services.json
+*.jks
+*.keystore
