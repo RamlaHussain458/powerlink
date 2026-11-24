@@ -1,0 +1,105 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- helpers ----------
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    // ---------- users ----------
+    match /users/{uid} {
+      allow read: if signedIn();
+
+      // nobody can create themselves as an admin
+      allow create: if isOwner(uid)
+        && request.resource.data.get('role', 'user') == 'user';
+
+      // a user can edit their own profile but never change their role
+      allow update: if isAdmin()
+        || (isOwner(uid)
+            && request.resource.data.get('role', null) == resource.data.get('role', null));
+
+      allow delete: if isOwner(uid) || isAdmin();
+
+      match /cart/{itemId} {
+        allow read, write: if isOwner(uid);
+      }
+
+      // providers and the system send notifications to users
+      match /notifications/{notificationId} {
+        allow create: if signedIn();
+        allow read, update, delete: if isOwner(uid);
+      }
+    }
+
+    // ---------- providers ----------
+    match /providers/{providerId} {
+      // guests can browse providers
+      allow read: if true;
+
+      // a new provider always starts as pending
+      allow create: if isOwner(providerId)
+        && request.resource.data.status == 'pending';
+
+      allow update: if isAdmin()
+        // provider edits own profile but cannot change their own approval status
+        || (isOwner(providerId)
+            && request.resource.data.status == resource.data.status)
+        // any signed-in user can submit a rating
+        || (signedIn()
+            && request.resource.data.diff(resource.data).affectedKeys()
+                 .hasOnly(['rating', 'totalRatings']));
+
+      allow delete: if isOwner(providerId) || isAdmin();
+
+      match /equipment/{equipmentId} {
+        allow read: if true;
+        allow create, update, delete: if isOwner(providerId) || isAdmin();
+      }
+
+      // verification documents: private to the provider and admins
+      match /documents/{docId} {
+        allow create: if isOwner(providerId);
+        allow read: if isOwner(providerId) || isAdmin();
+        allow update, delete: if false;
+      }
+
+      match /notifications/{notificationId} {
+        allow create: if signedIn();
+        allow read, update, delete: if isOwner(providerId);
+      }
+    }
+
+    // "All Equipment" list and the admin panel use a collection group query
+    match /{path=**}/equipment/{equipmentId} {
+      allow read: if true;
+    }
+
+    // ---------- bookings ----------
+    match /bookings/{bookingId} {
+      // any signed-in user can read (provider screens query by equipment)
+      allow read: if signedIn();
+
+      allow create: if signedIn()
+        && request.resource.data.get('userId', request.auth.uid) == request.auth.uid;
+
+      allow update: if signedIn()
+        && (resource.data.get('userId', '') == request.auth.uid
+            || resource.data.get('providerId', '') == request.auth.uid
+            || isAdmin());
+
+      allow delete: if isAdmin();
+    }
+  }
+}
