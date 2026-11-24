@@ -1,0 +1,41 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    // Verification documents: private to the provider and admins
+    match /provider_documents/{uid}/{file} {
+      allow create: if request.auth != null && request.auth.uid == uid
+        && request.resource.size < 5 * 1024 * 1024
+        && (request.resource.contentType.matches('image/.*')
+            || request.resource.contentType == 'application/pdf');
+      allow delete: if request.auth != null && request.auth.uid == uid;
+      allow read: if request.auth != null && (
+        request.auth.uid == uid ||
+        firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == 'admin');
+    }
+
+    // Equipment photos: public to view, only the owning provider can change them
+    match /equipment/{providerId}/{file} {
+      allow read: if true;
+      allow write: if request.auth != null && request.auth.uid == providerId
+        && request.resource.size < 10 * 1024 * 1024;
+      allow delete: if request.auth != null && request.auth.uid == providerId;
+    }
+
+    // Provider profile photos: public to view, only that provider can change theirs
+    match /provider_profiles/{file} {
+      allow read: if true;
+      allow write: if request.auth != null && file == request.auth.uid + '.jpg'
+        && request.resource.size < 10 * 1024 * 1024;
+      allow delete: if request.auth != null && file == request.auth.uid + '.jpg';
+    }
+
+    // User profile photos: signed-in users can view, only that user can change theirs
+    match /user_profiles/{file} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && file == request.auth.uid + '.jpg'
+        && request.resource.size < 10 * 1024 * 1024;
+      allow delete: if request.auth != null && file == request.auth.uid + '.jpg';
+    }
+  }
+}
