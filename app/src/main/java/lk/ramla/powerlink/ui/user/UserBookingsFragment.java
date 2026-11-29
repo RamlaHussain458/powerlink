@@ -62,7 +62,6 @@ public class UserBookingsFragment extends Fragment {
                 if (resource.data != null) {
                     adapter.submitBookings(resource.data);
                 }
-                // show the whole "No bookings yet" block, not just its text
                 binding.layoutEmpty.setVisibility(empty ? View.VISIBLE : View.GONE);
             } else if (resource.isError()) {
                 android.widget.Toast.makeText(requireContext(),

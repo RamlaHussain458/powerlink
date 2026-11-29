@@ -23,7 +23,6 @@ import lk.ramla.powerlink.viewmodel.EquipmentViewModel;
 
 public class AddEquipmentActivity extends AppCompatActivity {
 
-    // Pass these extras to open in edit mode
     public static final String EXTRA_EQUIPMENT_ID = "equipment_id";
     public static final String EXTRA_NAME = "equipment_name";
     public static final String EXTRA_TYPE = "equipment_type";

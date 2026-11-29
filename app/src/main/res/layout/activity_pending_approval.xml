@@ -1,9 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-    Root is a ScrollView so the card is always fully visible even on small screens.
-    fitsSystemWindows="true" on the root lets the system push content below the
-    status bar automatically — no manual inset listener needed in the Activity.
--->
+
 <ScrollView
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
