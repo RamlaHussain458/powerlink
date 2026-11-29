@@ -1,33 +1,12 @@
-/**
- * PowerLink — Firebase Cloud Functions  (FIXED)
- *
- * Key fixes applied:
- *   1. onBookingStatusChanged was using the v1 SDK (functions.firestore.document().onUpdate)
- *      while onBookingCreated used the v2 SDK (onDocumentCreated). Mixing v1 and v2 in one
- *      file causes v1 handlers to be silently skipped on deploy. Both now use v2.
- *
- *   2. Every sendPush() call now includes a `target_role` field in the FCM data payload.
- *      The Android PowerLinkMessagingService reads this value and only shows the
- *      notification if the currently signed-in account's role matches. This prevents
- *      the wrong notification from popping up when testing on a single device.
- */
-
 const admin = require("firebase-admin");
 admin.initializeApp();
 
 const db        = admin.firestore();
 const messaging = admin.messaging();
 
-// ✅ Both functions now use v2 — no more silent-skip on mixed SDK files
 const { onDocumentCreated, onDocumentUpdated } = require("firebase-functions/v2/firestore");
 
-// ---------------------------------------------------------------------------
-// Helper: send a single FCM message with a target_role in the data payload.
-//
-// targetRole — "user" or "provider"
-// The Android app will compare this against the currently signed-in account's
-// role and drop the notification silently if they don't match.
-// ---------------------------------------------------------------------------
+
 async function sendPush(token, title, body, targetRole) {
   if (!token) {
     console.log("sendPush: no token, skipping");
@@ -38,7 +17,7 @@ async function sendPush(token, title, body, targetRole) {
       token,
       notification: { title, body },
       data: {
-        target_role: targetRole,   // NEW — role-based filtering on device
+        target_role: targetRole,
         title,
         body,
       },

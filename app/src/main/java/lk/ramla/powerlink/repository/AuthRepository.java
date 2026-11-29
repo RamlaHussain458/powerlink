@@ -101,13 +101,7 @@ public class AuthRepository {
                         result.setValue(Resource.error(e.getMessage(), null)));
     }
 
-    /**
-     * Provider registration WITH verification documents.
-     * Flow: create auth account -> upload documents -> write provider doc + document
-     * records in one batch -> sign out. If anything fails after the account was created,
-     * the account (and any uploaded files) are removed so the person can simply retry
-     * with the same email.
-     */
+
     public void registerProvider(android.content.Context context,
                                  String name, String email, String phone,
                                  String businessName, String password,

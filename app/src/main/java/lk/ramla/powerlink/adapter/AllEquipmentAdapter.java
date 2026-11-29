@@ -16,7 +16,6 @@ import lk.ramla.powerlink.R;
 import lk.ramla.powerlink.databinding.ItemEquipmentAllBinding;
 import lk.ramla.powerlink.model.EquipmentListing;
 
-/** Adapter for the flat "All Equipment" list (shows the provider name on each card). */
 public class AllEquipmentAdapter
         extends ListAdapter<EquipmentListing, AllEquipmentAdapter.ViewHolder> {
 

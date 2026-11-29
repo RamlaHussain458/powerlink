@@ -42,10 +42,7 @@ import lk.ramla.powerlink.utils.PLToast;
 import lk.ramla.powerlink.viewmodel.AuthViewModel;
 import lk.ramla.powerlink.viewmodel.EquipmentViewModel;
 
-/**
- * Flat list of ALL available equipment from approved providers, not grouped by provider.
- * Book Now / Add to Cart behave exactly like on the provider detail screen.
- */
+
 public class AllEquipmentActivity extends AppCompatActivity {
 
     private ActivityAllEquipmentBinding binding;
@@ -56,7 +53,7 @@ public class AllEquipmentActivity extends AppCompatActivity {
     private List<EquipmentListing> allItems = new ArrayList<>();
 
     // Filter + sort state
-    private String selectedType = null; // null = all types
+    private String selectedType = null;
     private int sortMode = 0;
     private static final String[] SORT_LABELS = {
             "Newest", "Price: low to high", "Price: high to low", "Name: A to Z"
@@ -145,7 +142,6 @@ public class AllEquipmentActivity extends AppCompatActivity {
                 ? binding.etSearch.getText().toString() : "";
     }
 
-    /** One chip per equipment type found in the data, plus "All". */
     private void buildTypeChips() {
         binding.chipGroupTypes.removeAllViews();
         binding.chipGroupTypes.setOnCheckedStateChangeListener(null);
@@ -196,7 +192,6 @@ public class AllEquipmentActivity extends AppCompatActivity {
             }
         }
 
-        // allItems already arrives newest first, so sort 0 keeps that order
         switch (sortMode) {
             case 1:
                 Collections.sort(filtered, (a, b) -> Double.compare(
