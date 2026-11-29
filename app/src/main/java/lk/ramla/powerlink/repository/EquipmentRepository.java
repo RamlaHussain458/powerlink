@@ -90,6 +90,7 @@ public class EquipmentRepository {
                     MutableLiveData<Resource<List<Equipment>>> target = activeEquipmentLiveData;
                     if (target == null) return;
                     if (error != null) {
+                        if (com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser() == null) return;
                         target.postValue(Resource.error(error.getMessage(), null));
                         return;
                     }
@@ -138,6 +139,7 @@ public class EquipmentRepository {
                                 MutableLiveData<Resource<Boolean>> result) {
         result.setValue(Resource.loading(null));
         db.collection("bookings")
+                .whereEqualTo("providerId", providerId)
                 .whereEqualTo("equipmentId", equipmentId)
                 .whereEqualTo("status", "confirmed")
                 .get()
@@ -224,11 +226,7 @@ public class EquipmentRepository {
     }
 
 
-    /**
-     * Flat list of every AVAILABLE equipment item across all APPROVED providers
-     * (not grouped by provider). Uses a collection-group query on "equipment" with no
-     * filters, so no extra Firestore index is needed; filtering happens here.
-     */
+
     public void getAllListings(MutableLiveData<Resource<List<EquipmentListing>>> result) {
         result.setValue(Resource.loading(null));
         db.collection("providers")
