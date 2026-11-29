@@ -19,12 +19,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 
-/**
- * Uploads provider verification documents (images / PDFs) to Firebase Storage and
- * returns the metadata maps that get saved in Firestore.
- *
- * Storage path: provider_documents/{providerUid}/{docId}.{ext}
- */
+
 public class DocumentUploader {
 
     public interface Callback {
@@ -33,7 +28,6 @@ public class DocumentUploader {
         void onError(String message);
     }
 
-    /** Simple holder for what we show in the UI before uploading. */
     public static class FileInfo {
         public final String name;
         public final long size;
@@ -60,10 +54,7 @@ public class DocumentUploader {
         return new FileInfo(name, size);
     }
 
-    /**
-     * Uploads every Uri. All-or-nothing: if one file fails, the ones already
-     * uploaded in this call are deleted again and onError is called once.
-     */
+
     public static void uploadAll(Context context, String providerUid,
                                  List<Uri> uris, Callback callback) {
         if (uris == null || uris.isEmpty()) {

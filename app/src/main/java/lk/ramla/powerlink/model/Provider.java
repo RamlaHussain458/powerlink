@@ -23,8 +23,7 @@ public class Provider {
     private int totalRatings;
     private Timestamp createdAt;
 
-    // Verification documents (the files themselves live in Storage and in the
-    // private providers/{uid}/documents subcollection; these are just summary flags)
+
     private boolean documentsSubmitted;
     private int documentCount;
 

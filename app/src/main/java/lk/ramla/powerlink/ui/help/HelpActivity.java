@@ -15,20 +15,9 @@ import androidx.core.view.WindowCompat;
 
 import lk.ramla.powerlink.databinding.ActivityHelpBinding;
 
-/**
- * HelpActivity — Help & Support Center
- *
- * Opens the hosted PowerLink help page in a WebView.
- * Replace HELP_URL with your actual hosted help page URL
- * (Firebase Hosting, Notion, GitHub Pages, etc.)
- *
- * Entry points:
- *   • Settings screen → "Help & Support" row
- *   • Both drawer menus (user + provider) → "Help & Support" item
- */
+
 public class HelpActivity extends AppCompatActivity {
 
-    /** Replace this with your real hosted help page URL */
     private static final String HELP_URL = "https://powerlink-faq.vercel.app/";
 
     private ActivityHelpBinding binding;
@@ -85,7 +74,6 @@ public class HelpActivity extends AppCompatActivity {
             @Override
             public void onReceivedError(WebView view, WebResourceRequest request,
                                         WebResourceError error) {
-                // Only show error for the main page, not sub-resources
                 if (request.isForMainFrame()) {
                     binding.webView.setVisibility(View.GONE);
                     binding.errorLayout.setVisibility(View.VISIBLE);

@@ -1,6 +1,5 @@
 package lk.ramla.powerlink.model;
 
-/** One row in the "All Equipment" list: an equipment item plus the provider it belongs to. */
 public class EquipmentListing {
 
     private final Equipment equipment;

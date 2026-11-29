@@ -76,7 +76,9 @@ public class BookingRepository {
         userBookingsListener = db.collection("bookings")
                 .whereEqualTo("userId", userId)
                 .addSnapshotListener((querySnapshot, error) -> {
+
                     if (error != null) {
+                        if (com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser() == null) return;
                         result.setValue(Resource.error(error.getMessage(), null));
                         return;
                     }
