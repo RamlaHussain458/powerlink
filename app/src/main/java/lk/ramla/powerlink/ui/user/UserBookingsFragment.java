@@ -49,11 +49,25 @@ public class UserBookingsFragment extends Fragment {
         bookingViewModel.loadUserBookings(uid);
 
         bookingViewModel.userBookings.observe(getViewLifecycleOwner(), resource -> {
+            if (resource == null) return;
+
+            if (resource.isLoading()) {
+                binding.progressBar.setVisibility(View.VISIBLE);
+                return;
+            }
             binding.progressBar.setVisibility(View.GONE);
+
             if (resource.isSuccess()) {
-                adapter.submitBookings(resource.data);
-                binding.tvEmpty.setVisibility(
-                        resource.data.isEmpty() ? View.VISIBLE : View.GONE);
+                boolean empty = resource.data == null || resource.data.isEmpty();
+                if (resource.data != null) {
+                    adapter.submitBookings(resource.data);
+                }
+                // show the whole "No bookings yet" block, not just its text
+                binding.layoutEmpty.setVisibility(empty ? View.VISIBLE : View.GONE);
+            } else if (resource.isError()) {
+                android.widget.Toast.makeText(requireContext(),
+                        "Could not load bookings: " + resource.message,
+                        android.widget.Toast.LENGTH_LONG).show();
             }
         });
     }
