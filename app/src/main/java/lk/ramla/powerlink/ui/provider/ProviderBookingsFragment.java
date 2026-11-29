@@ -105,7 +105,7 @@ public class ProviderBookingsFragment extends Fragment {
                     return a.getBookingDate().compareTo(b.getBookingDate());
                 });
                 adapter.submitList(list);
-                binding.tvEmpty.setVisibility(list.isEmpty() ? View.VISIBLE : View.GONE);
+                binding.layoutEmpty.setVisibility(list.isEmpty() ? View.VISIBLE : View.GONE);
             } else if (resource.isError()) {
                 PLToast.show(requireContext(), "Error: " + resource.message, PLToast.SHORT);
             }
