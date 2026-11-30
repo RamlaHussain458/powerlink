@@ -18,20 +18,39 @@ It is a complete three part system: an Android app, a serverless Firebase backen
 | Backend | Firebase Auth, Firestore, Storage, Messaging and Cloud Functions | `functions/` and `firebase/` |
 | Admin panel | Web console for approvals and monitoring | [powerlink-admin](https://github.com/RamlaHussain458/powerlink-admin) |
 
-<!-- SCREENSHOTS: remove this line and the "end" line below once the images exist in docs/screenshots/
+## Screenshots
 
-| Home | All Equipment | Checkout |
+### Customer app
+
+| Home | Nearby providers | Provider details |
 | --- | --- | --- |
-| ![Home](docs/screenshots/01-home.png) | ![All Equipment](docs/screenshots/02-all-equipment.png) | ![Checkout](docs/screenshots/03-checkout.png) |
+| ![Home](docs/screenshots/01-home.jpg) | ![Nearby providers](docs/screenshots/02-map.jpg) | ![Provider details](docs/screenshots/03-provider-detail.jpg) |
 
-| Provider dashboard | Provider registration | Admin approval |
+| Cart | Payment (PayHere sandbox) | My bookings |
 | --- | --- | --- |
-| ![Provider dashboard](docs/screenshots/04-provider-dashboard.png) | ![Registration](docs/screenshots/05-provider-registration.png) | ![Admin](docs/screenshots/06-admin-approval.png) |
+| ![Cart](docs/screenshots/04-cart.jpg) | ![Payment](docs/screenshots/05-payment.jpg) | ![My bookings](docs/screenshots/06-my-bookings.jpg) |
 
-end of screenshots -->
+### Provider app
+
+| Dashboard | My equipment | Booking requests | Registration with documents |
+| --- | --- | --- | --- |
+| ![Dashboard](docs/screenshots/07-provider-dashboard.jpg) | ![My equipment](docs/screenshots/08-provider-equipment.jpg) | ![Booking requests](docs/screenshots/09-booking-requests.jpg) | ![Registration](docs/screenshots/10-provider-registration.jpg) |
+
+### Alerts, notifications and safety
+
+| Power cut alert | Emergency SOS | Customer notifications | Provider notifications |
+| --- | --- | --- | --- |
+| ![Power alert](docs/screenshots/11-power-alert.jpg) | ![Emergency SOS](docs/screenshots/12-sos.jpg) | ![Customer notifications](docs/screenshots/14-notifications-customer.jpg) | ![Provider notifications](docs/screenshots/13-notifications-provider.jpg) |
+
+### Admin panel
+
+![Admin dashboard](docs/screenshots/15-admin-dashboard.jpg)
+
+![Admin equipment](docs/screenshots/16-admin-equipment.jpg)
 
 ## Table of contents
 
+- [Screenshots](#screenshots)
 - [Features](#features)
 - [System architecture](#system-architecture)
 - [App architecture](#app-architecture)
@@ -55,7 +74,11 @@ end of screenshots -->
 - Online payment through PayHere
 - Booking history, in-app notifications and push notifications
 - Rate a provider once an order is delivered
-- SOS screen for quick access to an emergency contact
+- **Power cut alert**: when the charger is disconnected, the app notifies you with your battery level and offers to find nearby providers
+- **Fall and impact detection**: an SOS screen lets you call your emergency contact straight away
+- Provider phone numbers are masked in the app until you have an active booking
+- Settings for notifications, password change and account deletion, plus a Help and Support section
+- Light and dark themes
 - Offline caching of provider data
 
 ### For providers
@@ -64,6 +87,7 @@ end of screenshots -->
 - Add, edit, price and remove equipment with photos, and switch availability on or off
 - Set the business location on a map
 - Receive booking notifications and mark orders as delivered
+- Get directions to the customer's address for each delivery
 
 ### For admins (web panel)
 - Review verification documents and approve or suspend providers
@@ -349,7 +373,32 @@ firebase deploy --only functions
 ### 5. Create the first admin
 Create a user in Firebase Authentication, then add a document to the `users` collection with the same uid and the field `role: "admin"`. This account signs in to the admin panel.
 
-### 6. Run the app
+### 6. Run the admin panel
+New providers stay **pending** until an admin approves them, so you need the admin panel to see the full flow. It is a separate repository and runs against your own Firebase project.
+
+```bash
+git clone https://github.com/RamlaHussain458/powerlink-admin.git
+cd powerlink-admin
+npm install
+```
+
+Create a `.env` file in that folder with the web app settings from your Firebase project (Project settings, then Your apps, then a Web app):
+
+```properties
+VITE_API_KEY=
+VITE_AUTH_DOMAIN=
+VITE_PROJECT_ID=
+VITE_STORAGE_BUCKET=
+VITE_MESSAGING_SENDER_ID=
+VITE_APP_ID=
+VITE_MEASUREMENT_ID=
+```
+
+Start it with `npm run dev`, open `http://localhost:5173` and sign in with the admin account from step 5. From the Providers page you can review a provider's documents and approve them. See the admin panel's own README for more details.
+
+If you only want to try the app quickly, you can also approve a provider by hand: open the provider's document in the Firestore console and set `status` to `approved`.
+
+### 7. Run the app
 Open the project in Android Studio, sync Gradle and run it on a device or emulator.
 
 ## Cloud Functions
@@ -371,7 +420,7 @@ The callable functions check that the caller has the `admin` role, refuse to del
 | Admin access | The `role` field cannot be changed by the user, and nobody can create themselves as an admin |
 | Provider approval | A provider cannot change their own `status`. Only an admin can approve or suspend |
 | Verification documents | Readable only by the provider who uploaded them and by admins. Uploads are limited to images and PDFs under 5 MB |
-| Equipment and profiles | Public to view, writable only by the owner |
+| Equipment and provider profiles | Public to view (see the contact details limitation below), writable only by the owner |
 | Carts and notifications | Private to the owner |
 | Secrets | API keys and PayHere credentials are read from the git-ignored `local.properties` at build time |
 | Admin panel session | Ends when the tab closes, and after 30 minutes of inactivity |
@@ -404,7 +453,7 @@ powerlink/
 ## Known limitations
 
 - Payments run in the PayHere sandbox. A production setup should create the payment hash on a server so the merchant secret never ships inside the app
-- Any signed-in user can read booking documents, because some provider screens query bookings by equipment. A future change could restrict this
+- Provider contact details (email and phone) sit on the public provider document so guests can browse providers. The app masks phone numbers on screen, but that is a display feature, not a privacy control. A production version would keep contact details in a private document readable only by the owner, admins and customers with an active booking
 - Search and sorting in All Equipment run on the device after loading the list, which is fine for a small catalogue but would need pagination at scale
 - The admin panel and the app share one Firebase project, so there is no separate staging environment
 
