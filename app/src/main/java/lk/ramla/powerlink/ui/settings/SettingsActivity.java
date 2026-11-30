@@ -149,8 +149,8 @@ public class SettingsActivity extends AppCompatActivity {
                         PLToast.show(this, "Passwords don't match", PLToast.SHORT);
                         return;
                     }
-                    if (newPwd.length() < 6) {
-                        PLToast.show(this, "Password must be at least 6 characters", PLToast.SHORT);
+                    if (newPwd.length() < 8) {
+                        PLToast.show(this, "Password must be at least 8 characters", PLToast.SHORT);
                         return;
                     }
                     changePassword(current, newPwd);
