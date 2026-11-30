@@ -19,7 +19,8 @@ service cloud.firestore {
 
     // ---------- users ----------
     match /users/{uid} {
-      allow read: if signedIn();
+      // profiles hold names, emails and phone numbers: owner and admins only
+      allow read: if isOwner(uid) || isAdmin();
 
       // nobody can create themselves as an admin
       allow create: if isOwner(uid)
@@ -88,8 +89,11 @@ service cloud.firestore {
 
     // ---------- bookings ----------
     match /bookings/{bookingId} {
-      // any signed-in user can read (provider screens query by equipment)
-      allow read: if signedIn();
+      // only the customer, the provider and admins can read a booking
+      allow read: if signedIn()
+        && (resource.data.userId == request.auth.uid
+            || resource.data.providerId == request.auth.uid
+            || isAdmin());
 
       allow create: if signedIn()
         && request.resource.data.get('userId', request.auth.uid) == request.auth.uid;
